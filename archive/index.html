@@ -501,12 +501,12 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 
 /* 시트 */
 .sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(27,28,32,.55)}
-.sheet-in{display:flex;flex-direction:column;gap:12px;width:100%;max-width:480px;max-height:94vh;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:var(--bg);overflow:hidden}
+.sheet-in{display:flex;flex-direction:column;gap:12px;width:100%;max-width:480px;max-height:94vh;max-height:92dvh;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:var(--bg);overflow:hidden}
 .sheet-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .sheet-top div{display:flex;flex-direction:column;gap:3px}
 .sheet-top b{font-size:16px;font-weight:700}
 .sheet-top span{font-size:12.5px;color:var(--mute)}
-.xbtn{min-height:36px;padding:0 4px;border:none;background:none;font-size:14px;font-weight:600}
+.xbtn{min-height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:none;font-size:14px;font-weight:600;flex:none}
 .zoom{display:flex;gap:6px}
 .zoom button{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;font-size:13px;font-weight:600;color:var(--mute)}
 .zoom button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
@@ -520,7 +520,7 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 .sheet-bot button{flex:1;min-height:46px;border:1px solid var(--ink);border-radius:999px;background:none;font-size:14.5px;font-weight:600}
 .sheet-bot .pri{background:var(--ink);color:var(--paper)}
 .imgbox{flex:1;min-height:120px;overflow:auto;text-align:center}
-.imgbox img{max-width:100%;max-height:62vh;border-radius:4px;box-shadow:0 1px 0 var(--line)}
+.imgbox img{max-width:100%;max-height:56vh;max-height:52dvh;border-radius:4px;box-shadow:0 1px 0 var(--line)}
 .imgbox p{margin:40px 0;font-size:14px;color:var(--mute)}
 .note{margin:0;font-size:12px;line-height:1.55;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:60;transform:translateX(-50%);max-width:90vw;padding:11px 18px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13.5px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -2131,7 +2131,7 @@ async function makeImage(kind, arg) {
     ov.querySelector('.sheet-top span').textContent = cv.width + ' × ' + cv.height;
     const bot = ov.querySelector('.sheet-bot'); bot.hidden = false;
     const share = navigator.canShare && navigator.canShare({ files: [file] });
-    bot.innerHTML = (share ? '<button type="button" data-y="share">공유하기</button>' : '') + '<a class="pri" href="' + url + '" download="' + name + '" style="flex:1;display:grid;place-items:center;min-height:46px;border-radius:999px;background:#1b1c20;color:#f1f0ec;font-size:14.5px;font-weight:600;text-decoration:none">이미지 내려받기</a>';
+    bot.innerHTML = '<button type="button" data-x="close">닫기</button>' + (share ? '<button type="button" data-y="share">공유하기</button>' : '') + '<a class="pri" href="' + url + '" download="' + name + '" style="flex:1;display:grid;place-items:center;min-height:46px;border-radius:999px;background:#1b1c20;color:#f1f0ec;font-size:14.5px;font-weight:600;text-decoration:none">이미지 내려받기</a>';
     const note = ov.querySelector('.note'); note.hidden = false;
     note.textContent = '아이폰은 미리보기 이미지를 길게 눌러 “사진 앱에 저장”을 골라도 돼요.';
     const sb = bot.querySelector('[data-y="share"]');
