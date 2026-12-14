@@ -183,6 +183,12 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .stat3 div{display:flex;flex-direction:column;gap:4px}
 .stat3 b{font-family:var(--en);font-stretch:75%;font-weight:700;font-size:44px;line-height:.9}
 .stat3 span{font-size:12.5px;color:var(--mute)}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl a{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid var(--line);text-decoration:none;color:inherit;min-width:0}
+.fl .l{font-size:12px;color:var(--mute)}
+.fl b{font-family:var(--en);font-stretch:75%;font-weight:700;font-size:22px;line-height:1.1}
+.fl .w{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;font-weight:600}
+.fl .s{font-size:11.5px;color:var(--bur);font-weight:600}
 .taste{display:flex;flex-direction:column;padding:14px 14px 12px;border-radius:6px;background:var(--card)}
 .taste h3,.save h3{margin:0;font-size:13px;font-weight:700}
 .combo{list-style:none;margin:6px 0 0;padding:0}
@@ -280,6 +286,9 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .wpage{padding:0 18px 30px}
 .whero{position:relative;margin:0 -18px;height:500px;overflow:hidden;color:var(--paper);background:#2a2b30}
 .whero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,28,32,.35) 0%,rgba(27,28,32,0) 22%,rgba(27,28,32,0) 50%,rgba(27,28,32,.82) 100%)}
+.whero:not(.nophoto){height:560px;background:var(--ink)}
+.whero:not(.nophoto) img{height:478px}
+.whero:not(.nophoto) .shade{background:linear-gradient(180deg,rgba(27,28,32,.35) 0%,rgba(27,28,32,0) 18%,rgba(27,28,32,0) 58%,rgba(27,28,32,1) 85.4%,rgba(27,28,32,1) 100%)}
 .back{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;font-size:13px;font-weight:600;color:var(--paper);text-decoration:none}
 .back svg{width:15px;height:15px}
 .whero .no{position:absolute;right:18px;top:22px;font-size:14px;opacity:.85}
@@ -914,6 +923,7 @@ function mineHTML() {
   if (!IMGYEAR || !ys.includes(IMGYEAR)) IMGYEAR = ys.includes(TODAY.slice(0, 4)) ? TODAY.slice(0, 4) : ys[0];
   return '<section class="mine" aria-label="내 기록"><h2>내 기록</h2>'
     + '<div class="stat3"><div><b>' + seen.length + '</b><span>본 공연</span></div><div><b>' + wk + '</b><span>본 작품</span></div><div><b>' + seat + '</b><span>좌석 기록</span></div></div>'
+    + firstLastHTML(seen)
     + tasteHTML(seen)
     + '<div class="save"><h3>이미지로 저장</h3><div class="save2"><button type="button" class="obtn" data-act="img-tickets">관극 기록</button><button type="button" class="obtn" data-act="img-year">' + IMGYEAR + ' 연말 결산</button></div>'
     + (ys.length > 1 ? '<div class="yrsel" role="group" aria-label="연말 결산 연도"><span>연말 결산 연도</span>' + ys.map((y) => '<button type="button" data-act="imgyear" data-y="' + y + '" aria-pressed="' + (y === IMGYEAR) + '">' + y + '</button>').join('') + '</div>' : '') + '</div>'
@@ -927,6 +937,13 @@ function rotRoles(w) {
   w.shows.forEach((s) => s.cast.forEach((c) => { if (!c.role) return; if (!cnt[c.role]) { cnt[c.role] = {}; order.push(c.role); } cnt[c.role][c.name] = (cnt[c.role][c.name] || 0) + 1; }));
   w.rot = order.filter((r) => { const v = Object.values(cnt[r]); return v.length > 1 && Math.max(...v) / w.shows.length < 0.85; });
   return w.rot;
+}
+function firstLastHTML(seen) {
+  const past = seen.filter((s) => !isFuture(s)).sort((a, b) => (a.dt < b.dt ? -1 : 1));
+  if (!past.length) return '';
+  const f = past[0], l = past[past.length - 1];
+  const row = (lab, s, sub) => '<a href="#w-' + s.w.id + '--cal--' + s.date + '"><span class="l">' + lab + '</span><b>' + ymdDot(s.date) + '</b><span class="w">' + esc(s.w.role) + ', ' + esc(s.w.title) + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</a>';
+  return '<div class="fl">' + row('처음 본 날', f, past.length > 1 ? '그날부터 ' + nf(dd(f.date, TODAY)) + '일' : '') + (past.length > 1 ? row('가장 최근', l, dd(l.date, TODAY) ? dd(l.date, TODAY) + '일 전' : '오늘') : '') + '</div>';
 }
 /* 내 관극 취향 */
 function combos(seen) {
@@ -981,7 +998,7 @@ function renderWork(w, tab) {
   $app.innerHTML = '<div class="wpage">'
     + '<div class="whero' + (w.noPhoto ? ' nophoto' : '') + '">' + (w.noPhoto ? '' : '<img src="' + photo(w) + '" alt="' + esc(w.role + ', ' + w.title + ' ' + w.year) + '" onerror="this.parentNode.classList.add(\'nophoto\');this.remove()">') + '<span class="shade" aria-hidden="true"></span>'
     + '<a class="back" href="#home">' + LEFT + '목록</a><span class="no num">' + (isEv(w) ? (KIND[w.kind] || '') + ' ' + ymdDot(w.first) : 'No.' + pad(w.idx, 3)) + '</span>'
-    + '<div class="tt"><span class="e en">' + esc(w.titleEn) + ', ' + w.year + '</span><h1 class="cond fit" data-max="168" data-min="56" aria-label="' + esc(w.roleEn) + '">' + roleLines(w) + '</h1></div></div>'
+    + '<div class="tt"><span class="e en">' + esc(w.titleEn) + ', ' + w.year + '</span><h1 class="cond fit" ' + (w.noPhoto ? 'data-max="168"' : 'data-max="112"') + ' data-min="56" aria-label="' + esc(w.roleEn) + '">' + roleLines(w) + '</h1></div></div>'
     + '<div class="whead"><div class="k"><b>' + esc(w.role) + '</b><span>' + esc(w.title) + '</span></div>' + seasons + '</div>'
     + '<nav class="tabs" role="tablist" aria-label="' + esc(w.role) + ' 정보">' + tabs.map(([k, t, n]) => '<a role="tab" href="#w-' + w.id + '--' + k + '" aria-selected="' + (k === tab) + '">' + t + (n ? '<small>' + n + '</small>' : '') + '</a>').join('') + '</nav>'
     + '<div id="tabbody">' + (tab === 'cal' ? calHTML(w) : tab === 'video' ? videoHTML(w) : infoHTML(w)) + '</div>'
@@ -1065,9 +1082,10 @@ function openPhotos(w, start, from) {
 }
 function vstripHTML() {
   if (!VIDEOS.length) return '';
-  const list = VIDEOS.slice(0, 6);
+  // 최근 작품 순서는 그대로, 공식 영상(트레일러, 넘버 클립 등)을 앞에
+  const list = VIDEOS.filter((v) => v.type === '공식 영상').concat(VIDEOS.filter((v) => v.type !== '공식 영상')).slice(0, 6);
   return '<section class="sec vsec" aria-label="영상"><div class="sech"><h2>영상</h2><a href="#videos">모두 보기 ' + VIDEOS.length + '</a></div><div class="vstrip">'
-    + list.map((v) => '<button type="button" class="vcard" data-act="play" data-v="' + v.i + '" aria-label="' + esc(vlabel(v)) + '">' + vthumb(v) + (v.type ? '<em>' + esc(v.type) + '</em>' : '') + '<b>' + esc(v.title || '영상') + '</b></button>').join('')
+    + list.map((v) => '<button type="button" class="vcard" data-act="play" data-v="' + v.i + '" aria-label="' + esc(vlabel(v)) + '">' + vthumb(v) + (v.w || v.type ? '<em>' + esc(v.w ? v.w.title : v.type) + '</em>' : '') + '<b>' + esc(v.title || '영상') + '</b></button>').join('')
     + (VIDEOS.length > list.length ? '<a class="vmore" href="#videos">모두 보기</a>' : '')
     + '</div></section>';
 }
@@ -1387,7 +1405,7 @@ function calHTML(w) {
     + '<div class="grid">' + grid + '</div>'
     + (pastM.length ? '<button type="button" class="mall" data-act="monthall">' + (allM ? '이 달 체크 모두 지우기' : '이 달 공연 전부 체크') + '</button>' : '')
     + dayCard(w, sel)
-    + '<button type="button" class="obtn" data-act="img-tickets"' + (allSeen().length ? '' : ' disabled') + '>내 관극 기록 이미지로 저장</button>'
+    + '<button type="button" class="obtn" data-act="img-work"' + (seen.length ? '' : ' disabled') + '>이 작품 정산판 이미지로 저장</button>'
     + '</section>' + seatsHTML(w);
 }
 function dayCard(w, date, withWork) {
@@ -1560,6 +1578,7 @@ $app.addEventListener('click', async (e) => {
   else if (act === 'vtype') { VTYPE = b.dataset.t; document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.t === VTYPE))); document.getElementById('vlist').innerHTML = vlistHTML(); }
   else if (act === 'img-tickets') makeImage('tickets');
   else if (act === 'img-seats' && w) makeImage('seats', w);
+  else if (act === 'img-work' && w) makeImage('work', w);
   else if (act === 'img-year') makeImage('year', IMGYEAR);
   else if (act === 'img-numbers') makeImage('numbers');
   else if (act === 'backup') backup();
@@ -1762,6 +1781,7 @@ function footer(x, legend, Y = 1290) {
   let cx = 80;
   legend.forEach(([kind, color, label]) => {
     if (kind === 'bar') { x.fillStyle = color; x.fillRect(cx, Y - 16, 8, 18); cx += 18; }
+    else if (kind === 'sq') { x.fillStyle = color; rr(x, cx, Y - 17, 16, 16, 3); x.fill(); cx += 26; }
     else if (kind === 'num') { x.fillStyle = color; x.beginPath(); x.arc(cx + 14, Y - 7, 14, 0, Math.PI * 2); x.fill(); tx(x, '2', cx + 14, Y, fEn(15, 700), '#ffffff', 'center'); cx += 38; }
     else { x.fillStyle = color; x.beginPath(); x.arc(cx + 8, Y - 7, 8, 0, Math.PI * 2); x.fill(); cx += 26; }
     cx += tx(x, label, cx, Y, fKo(19, 500), C.mute) + 28;
@@ -1928,8 +1948,170 @@ async function drawYear(year) {
   sign(x, 1306);
   return [cv, 'kibeom-' + year + '-wrapped.png'];
 }
+async function drawWork(w) {
+  const seen = seenOf(w);
+  const [img, chart] = await Promise.all([wimg(w), w.seatMap ? loadImg('seats/' + w.seatMap) : Promise.resolve(null)]);
+  const cl = chart ? clusters(w) : [];
+  const withMap = !!(chart && cl.length);
+  // 달마다 한 줄
+  const months = [];
+  [...w.shows].sort((a, b) => (a.dt < b.dt ? -1 : 1)).forEach((s) => {
+    const key = s.date.slice(0, 7);
+    let m = months[months.length - 1];
+    if (!m || m.key !== key) { m = { key, list: [] }; months.push(m); }
+    m.list.push(s);
+  });
+  // 캐스트별 본 횟수: 캐스트가 바뀌는 역할마다, 그 시즌 배우 전부
+  const cast = rotRoles(w).slice(0, 4).map((r) => {
+    const all = new Map();
+    w.shows.forEach((s) => s.cast.forEach((c) => { if (c.role === r) { const o = all.get(c.name) || { name: c.name, n: 0, tot: 0 }; o.tot++; all.set(c.name, o); } }));
+    seen.forEach((s) => s.cast.forEach((c) => { if (c.role === r && all.has(c.name)) all.get(c.name).n++; }));
+    const list = [...all.values()].sort((a, b) => b.n - a.n || b.tot - a.tot);
+    list.forEach((a) => { a.best = a.n > 0 && a.n === list[0].n; });
+    return { role: r, list };
+  }).filter((r) => r.list.length);
+  const top = topSeat(w);
+  const first = seen[0], last = seen[seen.length - 1];
+  const dsub = (s) => WD[dow(s.date)] + ' ' + s.time;
+  await prepKo([w.role + w.title + w.year + w.venue, '번 회 곳 처음 본 날 가장 최근 본 날 캐스트별로 본 횟수 제일 많이 앉은 자리 좌석표에 찍은 자리 본 공연 못 본 공연 첫공 막공 내가 앉은 자리 월',
+    WD.join(''), ...cast.map((c) => c.role + c.list.map((a) => a.name).join('')), top ? top.text : '', ...months.map((m) => m.key)]);
+
+  // 높이 계산
+  const mx = document.createElement('canvas').getContext('2d');
+  const maxN = Math.max(...months.map((m) => m.list.length));
+  const cx0 = 140, avail = 1000 - cx0;
+  const g = maxN > 30 ? 4 : 6;
+  const cs = Math.max(10, Math.min(withMap ? 30 : 40, Math.floor((avail - g * (maxN - 1)) / maxN)));
+  const rowH = cs + 12;
+  const stripTop = 436, stripEnd = stripTop + months.length * rowH;
+  const NX = 250, NW = 1000 - NX;
+  const pairW = (a, i) => tw(mx, a.name, fKo(22, a.best ? 700 : 500)) + 8 + tw(mx, String(a.n), fCond(30, 700, 75)) + tw(mx, '번', fKo(16, 500)) + 30;
+  const castRows = cast.map((r) => {
+    const lines = [[]]; let used = 0;
+    r.list.forEach((a, i) => { const pw = pairW(a, i); if (used + pw > NW + 30 && lines[lines.length - 1].length) { lines.push([]); used = 0; } lines[lines.length - 1].push([a, i, used]); used += pw; });
+    return { role: r.role, lines };
+  });
+  const castH = cast.length ? 76 + castRows.reduce((a, r) => a + r.lines.length * 42 + 8, 0) : 0;
+  const GAP = 30;
+  let mapFit = null, mapH = 0;
+  const left = [], right = [];
+  const cellH = { dates: 132, seat: 104 };
+  if (withMap) {
+    const s0 = Math.min(476 / chart.naturalWidth, 440 / chart.naturalHeight);
+    mapFit = { iw: chart.naturalWidth * s0, ih: chart.naturalHeight * s0 };
+    mapH = Math.max(300, mapFit.ih + 84);
+    left.push({ k: 'map', h: mapH });
+    if (seen.length) right.push({ k: 'dates', h: cellH.dates });
+    right.push({ k: 'seat', h: cellH.seat });
+  } else {
+    if (seen.length) left.push({ k: 'dates', h: cellH.dates });
+    if (top) right.push({ k: 'seat', h: cellH.seat });
+  }
+  const colH = (l) => l.reduce((a, c) => a + c.h, 0) + GAP * Math.max(0, l.length - 1);
+  const R0 = stripEnd + 34;
+  const regionH = Math.max(colH(left), colH(right));
+  const castY = R0 + regionH + (regionH ? 40 : 0);
+  const need = castY + castH + 110;
+  const H = Math.max(1080, need);
+
+  const [cv, x] = canvas(H);
+  header(x, ymdDot(TODAY));
+  cover(x, img, 80, 136, 150, 188, 0.24, 3, isEv(w) ? md(w.first) : '');
+  const lx = 266, base = 320;
+  const ns = fitCond(x, w.roleEn.toUpperCase(), 1000 - lx, 200, 64);
+  tx(x, w.roleEn.toUpperCase(), lx, base, fCond(ns), C.bur);
+  tx(x, 'My Curtain Calls, ' + w.titleEn + ' ' + w.year, lx, base - ns * 0.74 - 22, fEn(26, 500), C.mute);
+  const rw = runs(x, [[String(seen.length), fCond(56, 700, 75), C.bur], [' / ' + w.shows.length, fCond(26, 600, 75), C.mute]], 1000, 396, 'right');
+  const nameRun = [[w.role, fKo(27, 600), C.ink]];
+  const rest = '  ' + w.title + ' ' + w.year;
+  if (tw(x, w.role, fKo(27, 600)) + tw(x, rest, fKo(27, 400)) < 920 - rw - 24) nameRun.push([rest, fKo(27, 400), C.mute]);
+  runs(x, nameRun, 80, 396);
+
+  // 공연 칸
+  months.forEach((m, i) => {
+    const y0 = stripTop + i * rowH;
+    tx(x, Number(m.key.slice(5)) + '월', 80, y0 + cs / 2 + 7, fKo(19, 500), C.mute);
+    m.list.forEach((s, j) => {
+      const X = cx0 + j * (cs + g), on = isSeen(s), mk = s.mark === '첫공' || s.mark === '막공';
+      rr(x, X, y0, cs, cs, Math.min(4, cs / 5));
+      if (!on && isFuture(s)) { x.lineWidth = 1.5; x.strokeStyle = mk ? 'rgba(158,38,56,0.55)' : 'rgba(27,28,32,0.3)'; x.stroke(); return; }
+      x.fillStyle = on ? (mk ? C.bur : C.ink) : (mk ? 'rgba(158,38,56,0.3)' : 'rgba(27,28,32,0.13)');
+      x.fill();
+    });
+  });
+
+  const drawCell = (k, X, Y, W) => {
+    x.fillStyle = C.ink; x.fillRect(X, Y, W, 1.5);
+    if (k === 'dates') {
+      const pair = seen.length === 1 ? [['본 날', first]] : [['처음 본 날', first], ['가장 최근', last]];
+      pair.forEach(([lab, s], i) => {
+        const px = X + i * (W / 2);
+        tx(x, lab, px, Y + 36, fKo(19, 400), C.mute);
+        tx(x, md(s.date), px, Y + 88, fCond(46, 700, 75), C.ink);
+        const mk = s.mark === '첫공' || s.mark === '막공';
+        runs(x, [[dsub(s), fKo(19, 400), C.mute]].concat(mk ? [['  ' + s.mark, fKo(19, 700), C.bur]] : []), px, Y + 120);
+      });
+    } else if (k === 'seat') {
+      if (top) {
+        tx(x, '제일 많이 앉은 자리', X, Y + 36, fKo(19, 400), C.mute);
+        const nw = runs(x, [[String(top.n), fCond(40, 700, 75), C.bur], ['번', fKo(20, 600), C.bur]], X + W, Y + 86, 'right');
+        let fs = 30; while (fs > 18 && tw(x, top.text, fKo(fs, 700)) > W - nw - 16) fs -= 2;
+        tx(x, top.text, X, Y + 86, fKo(fs, 700), C.ink);
+      } else {
+        tx(x, '좌석표에 찍은 자리', X, Y + 36, fKo(19, 400), C.mute);
+        runs(x, [[String(seen.filter(seatMarked).length), fCond(46, 700, 75), C.ink], ['곳', fKo(22, 500), C.mute]], X, Y + 88);
+      }
+    }
+  };
+  const drawMap = (X, Y, W, Hh) => {
+    x.save(); rr(x, X, Y, W, Hh, 8); x.fillStyle = C.card; x.fill(); x.restore();
+    tx(x, w.venue, X + 22, Y + 38, fKo(18, 500), C.mute);
+    const { iw, ih } = mapFit;
+    const ix = X + (W - iw) / 2, iy = Y + 58 + (Hh - 84 - ih) / 2;
+    x.drawImage(chart, ix, iy, iw, ih);
+    cl.forEach((c) => {
+      const px = ix + c.x * iw, py = iy + c.y * ih, r = c.n > 1 ? 15 : 8;
+      x.fillStyle = 'rgba(255,255,255,0.9)'; x.beginPath(); x.arc(px, py, r + 3, 0, Math.PI * 2); x.fill();
+      x.fillStyle = C.bur; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+      if (c.n > 1) tx(x, String(c.n), px, py + 6, fEn(17, 700), '#ffffff', 'center');
+    });
+  };
+  // 두 칸: 위아래 끝을 맞춰 펼침
+  const stack = (list, X, W) => {
+    const used = list.reduce((a, c) => a + c.h, 0);
+    const gap = list.length > 1 ? Math.max(GAP, (regionH - used) / (list.length - 1)) : 0;
+    let Y = R0;
+    list.forEach((c) => { if (c.k === 'map') drawMap(X, Y, W, c.h); else drawCell(c.k, X, Y, W); Y += c.h + gap; });
+  };
+  if (withMap) { stack(left, 80, 520); stack(right, 640, 360); }
+  else { stack(left, 80, 436); stack(right, 564, 436); }
+
+  // 캐스트별로 본 횟수
+  if (cast.length) {
+    x.fillStyle = C.ink; x.fillRect(80, castY, 920, 1.5);
+    tx(x, '캐스트별로 본 횟수', 80, castY + 36, fKo(19, 400), C.mute);
+    let Y = castY + 84;
+    castRows.forEach((r) => {
+      let rl = r.role; while (rl.length > 2 && tw(x, rl, fKo(20, 400)) > NX - 96) rl = rl.slice(0, -2) + '…';
+      tx(x, rl, 80, Y, fKo(20, 400), C.mute);
+      r.lines.forEach((line, li) => {
+        line.forEach(([a, i, ox]) => {
+          const best = a.best, zero = a.n === 0;
+          runs(x, [[a.name + ' ', fKo(22, best ? 700 : 500), zero ? C.faint : C.ink], [String(a.n), fCond(30, 700, 75), best ? C.bur : zero ? C.faint : C.ink], ['번', fKo(16, 500), best ? C.bur : C.faint]], NX + ox, Y + li * 42);
+        });
+      });
+      Y += r.lines.length * 42 + 8;
+    });
+  }
+
+  const leg = [['sq', C.ink, '본 공연'], ['sq', 'rgba(27,28,32,0.13)', '못 본 공연'], ['sq', C.bur, '첫공, 막공']];
+  if (withMap) leg.push(['dot', C.bur, '내가 앉은 자리']);
+  footer(x, leg, H - 60);
+  return [cv, 'kibeom-' + w.id + '-curtain-calls.png'];
+}
 async function makeImage(kind, arg) {
   if (kind === 'tickets' && !allSeen().length) { toast('먼저 본 공연을 체크해 주세요'); return; }
+  if (kind === 'work' && !seenOf(arg).length) { toast('먼저 본 공연을 체크해 주세요'); return; }
   const ov = document.createElement('div');
   ov.className = 'sheet';
   ov.innerHTML = '<div class="sheet-in" role="dialog" aria-modal="true" aria-label="이미지 저장"><div class="sheet-top"><div><b>이미지 저장</b><span>1080 × 1350</span></div><button type="button" class="xbtn" data-x="close">닫기</button></div><div class="imgbox"><p>이미지를 만들고 있어요…</p></div><div class="sheet-bot" hidden></div><p class="note" hidden></p></div>';
@@ -1940,7 +2122,7 @@ async function makeImage(kind, arg) {
   try {
     await canvasFonts();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const [cv, name] = kind === 'tickets' ? await drawTickets() : kind === 'seats' ? await drawSeats(arg) : kind === 'numbers' ? await drawNumbers() : await drawYear(arg);
+    const [cv, name] = kind === 'work' ? await drawWork(arg) : kind === 'tickets' ? await drawTickets() : kind === 'seats' ? await drawSeats(arg) : kind === 'numbers' ? await drawNumbers() : await drawYear(arg);
     const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
     if (!blob) throw new Error('blob');
     url = URL.createObjectURL(blob);
