@@ -437,12 +437,14 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 .dbtn .c{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--ink);font-family:var(--en);font-stretch:75%;font-weight:600;font-size:15px}
 .dbtn .c.fut{border-style:dashed;border-color:rgba(27,28,32,.45);color:var(--mute)}
 .dbtn .c.seen{background:var(--ink);color:var(--paper)}
+.dbtn .c.plan{border-style:solid;border-color:var(--bur);color:var(--bur)}
 .dbtn[aria-pressed="true"] .c{box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--bur)}
 .dbtn .dlab{position:absolute;top:-3px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;line-height:1;white-space:nowrap;color:var(--bur)}
 .dbtn .dlab.td{color:var(--ink)}
 .dbtn .dots{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:3px}
 .dbtn .dots i{width:5px;height:5px;border-radius:50%;border:1px solid var(--ink)}
 .dbtn .dots i.f{background:var(--ink)}
+.dbtn .dots i.p{border-color:var(--bur);background:rgba(158,38,56,.35)}
 .mpage .mast{margin-top:30px}
 .mpage .mast h1{font-size:80px}
 .mpage .cal{margin-top:30px}
@@ -635,7 +637,8 @@ function prepare(data) {
   years = [...new Set(works.flatMap((w) => w.years).concat(AWAY.map((a) => a.first.slice(0, 4))))].sort((a, b) => b - a);
   // 기록 중 없어진 공연은 그대로 두되 화면에서는 무시
 }
-const isSeen = (s) => !!store.seen[s.k];
+const isSeen = (s) => !!store.seen[s.k] && !isFuture(s);
+const isPlan = (s) => !!store.seen[s.k] && isFuture(s);
 const isFuture = (s) => s.dt > NOWK;
 function seenOf(w) { return w.shows.filter(isSeen); }
 function seatMarked(s) { const r = store.seen[s.k]; return !!(r && typeof r.x === 'number'); }
@@ -661,7 +664,7 @@ function homeSeen(w) { return seenOf(w).filter((s) => s.map === w.seatMap); }
 function dd(x, y) { const a = parts(x), b = parts(y); return Math.round((new Date(b.y, b.m - 1, b.d) - new Date(a.y, a.m - 1, a.d)) / 864e5); }
 function daysTo(s) { return dd(TODAY, s); }
 function nextShow(w) { return w.shows.find((s) => s.dt >= NOWK) || null; }
-function allSeen() { return Object.keys(store.seen).map((k) => SHOWS[k]).filter(Boolean).sort((a, b) => (a.dt < b.dt ? -1 : 1)); }
+function allSeen() { return Object.keys(store.seen).map((k) => SHOWS[k]).filter((s) => s && !isFuture(s)).sort((a, b) => (a.dt < b.dt ? -1 : 1)); }
 function photo(w) { return 'photos/' + w.id + '.webp'; }
 function roleLines(w) { return w.roleEn.split(' ').map((p) => '<span>' + esc(p) + '</span>').join(''); }
 
@@ -1137,8 +1140,8 @@ function monthBodyHTML() {
     const sn = list.filter(isSeen).length, fut = list.every(isFuture);
     const mk = list.find((s) => s.mark === '첫공' || s.mark === '막공');
     const lab = an ? STAR : mk ? mk.mark : (ds === TODAY ? '오늘' : '');
-    const cls = 'c' + (sn === list.length ? ' seen' : '') + (fut ? ' fut' : '');
-    const dots = list.length > 1 ? '<span class="dots" aria-hidden="true">' + list.map((s) => '<i' + (isSeen(s) ? ' class="f"' : '') + '></i>').join('') + '</span>' : '';
+    const cls = 'c' + (sn === list.length ? ' seen' : '') + (fut ? ' fut' : '') + (list.some(isPlan) ? ' plan' : '');
+    const dots = list.length > 1 ? '<span class="dots" aria-hidden="true">' + list.map((s) => '<i' + (isSeen(s) ? ' class="f"' : isPlan(s) ? ' class="p"' : '') + '></i>').join('') + '</span>' : '';
     const aria = m + '월 ' + d + '일' + (an ? ' ' + an.a.text(an.n) : '') + ', ' + [...new Set(list.map((s) => s.w.title))].join(', ') + ' 공연 ' + list.length + '회' + (sn ? ', ' + sn + '회 봄' : '') + (mk ? ', ' + mk.mark : '');
     grid += '<button type="button" class="dbtn" data-act="mday" data-d="' + ds + '" aria-pressed="' + (ds === sel) + '" aria-label="' + esc(aria) + '">'
       + (lab ? '<span class="dlab' + (mk || an ? '' : ' td') + '" aria-hidden="true">' + lab + '</span>' : '') + '<span class="' + cls + '">' + d + '</span>' + dots + '</button>';
@@ -1402,8 +1405,8 @@ function calHTML(w) {
     const fut = list.every(isFuture);
     const mk = list.find((s) => s.mark === '첫공' || s.mark === '막공');
     const lab = mk ? mk.mark : (ds === TODAY ? '오늘' : '');
-    const cls = 'c' + (sn === list.length ? ' seen' : '') + (fut ? ' fut' : '');
-    const dots = list.length > 1 ? '<span class="dots" aria-hidden="true">' + list.map((s) => '<i' + (isSeen(s) ? ' class="f"' : '') + '></i>').join('') + '</span>' : '';
+    const cls = 'c' + (sn === list.length ? ' seen' : '') + (fut ? ' fut' : '') + (list.some(isPlan) ? ' plan' : '');
+    const dots = list.length > 1 ? '<span class="dots" aria-hidden="true">' + list.map((s) => '<i' + (isSeen(s) ? ' class="f"' : isPlan(s) ? ' class="p"' : '') + '></i>').join('') + '</span>' : '';
     const aria = m + '월 ' + d + '일, 공연 ' + list.length + '회' + (sn ? ', ' + sn + '회 봄' : '') + (mk ? ', ' + mk.mark : '');
     grid += '<button type="button" class="dbtn" data-act="day" data-d="' + ds + '" aria-pressed="' + (ds === sel) + '" aria-label="' + aria + '">'
       + (lab ? '<span class="dlab' + (mk ? '' : ' td') + '" aria-hidden="true">' + lab + '</span>' : '') + '<span class="' + cls + '">' + d + '</span>' + dots + '</button>';
@@ -1428,10 +1431,11 @@ function dayCard(w, date, withWork) {
   let h = '<div class="dcard" aria-live="polite"><div class="h"><b>' + koLong(date) + '</b><span>' + (list.length > 1 ? '이날 공연 ' + list.length + '회' : '') + '</span></div>'
     + (withWork ? '<a class="dw" href="#w-' + w.id + '--cal--' + date + '"><span class="rn cond">' + esc(w.roleEn) + '</span><span class="t"><b>' + esc(w.role) + '</b>' + esc(w.title) + ' ' + w.year + '</span>' + RIGHT + '</a>' : '')
     + '<div class="pills">' + list.map((s) => {
-      const on = isSeen(s), fut = isFuture(s);
-      return '<button type="button" class="pill' + (on ? ' on' : '') + '" data-act="seen" data-k="' + esc(s.k) + '" aria-pressed="' + on + '"' + (fut ? ' disabled' : '') + ' aria-label="' + s.time + ' 공연 ' + (fut ? '예정' : on ? '봤어요, 누르면 체크 해제' : '본 공연으로 체크') + '">' + (on ? CHECK : '') + s.time + (fut ? '<small>예정</small>' : '') + '</button>';
+      const fut = isFuture(s), on = isSeen(s) || isPlan(s);
+      return '<button type="button" class="pill' + (on ? ' on' : '') + '" data-act="seen" data-k="' + esc(s.k) + '" aria-pressed="' + on + '" aria-label="' + s.time + ' 공연 ' + (fut ? (on ? '볼 예정, 누르면 해제' : '볼 예정으로 체크') : on ? '봤어요, 누르면 체크 해제' : '본 공연으로 체크') + '">' + (on ? CHECK : '') + s.time + (fut ? '<small>예정</small>' : '') + '</button>';
     }).join('') + '</div>';
   if (anyPast && !list.some(isSeen)) h += '<p class="hint">본 공연이면 시간을 눌러 체크해요.</p>';
+  else if (!anyPast && !list.some(isPlan)) h += '<p class="hint">볼 예정이면 시간을 눌러 체크해요. 자리도 미리 적어둘 수 있어요.</p>';
   list.forEach((s) => {
     const chips = [];
     if (s.venue) chips.push('<span class="tag pl">' + esc(s.venue) + '</span>');
@@ -1440,7 +1444,7 @@ function dayCard(w, date, withWork) {
     h += '<div class="sb"><div class="sh"><b class="num">' + s.time + '</b>' + chips.join('') + '</div>'
       + (s.cast.length ? '<dl class="cast">' + s.cast.filter((c) => c.role).map((c) => '<dt>' + esc(c.role) + '</dt><dd>' + esc(c.name) + '</dd>').join('')
         + (s.cast.some((c) => !c.role) ? '<dt>함께</dt><dd>' + s.cast.filter((c) => !c.role).map((c) => esc(c.name)).join(', ') + '</dd>' : '') + '</dl>' : '');
-    if (isSeen(s)) {
+    if (isSeen(s) || isPlan(s)) {
       const id = 'seat-' + s.date + '-' + s.time.replace(':', '');
       h += '<div class="seatrow"><label for="' + id + '">좌석</label><span class="sr"><input id="' + id + '" type="text" inputmode="text" maxlength="40" autocomplete="off" data-seat="' + esc(s.k) + '" value="' + esc(seatText(s)) + '" placeholder="예) 1층 B구역 7열">'
         + (s.map ? '<button type="button" data-act="pick" data-k="' + esc(s.k) + '"' + (seatMarked(s) ? ' class="done"' : '') + '>' + (seatMarked(s) ? '찍은 자리 고치기' : '좌석표에 찍기') + '</button>' : '') + '</span></div>';
@@ -1561,9 +1565,9 @@ $app.addEventListener('click', async (e) => {
   else if (act === 'month' && w) { const c = calState(w); const i = w.months.indexOf(c.month) + Number(b.dataset.dir); if (w.months[i]) { c.month = w.months[i]; c.sel = null; rerenderTab(w); } }
   else if (act === 'day' && w) { calState(w).sel = b.dataset.d; rerenderTab(w); const f = document.querySelector('.dbtn[data-d="' + b.dataset.d + '"]'); if (f) f.focus({ preventScroll: true }); }
   else if (act === 'seen' && (w || r.view === 'month')) {
-    const s = SHOWS[b.dataset.k]; if (!s || isFuture(s)) return;
+    const s = SHOWS[b.dataset.k]; if (!s) return;
     const w = s.w;
-    if (isSeen(s)) {
+    if (store.seen[s.k]) {
       if (hasSeat(s) && !(await ask('이 공연의 좌석 기록도 같이 지워져요. 체크를 풀까요?', '체크 풀기'))) return;
       delete store.seen[s.k];
     } else store.seen[s.k] = {};
