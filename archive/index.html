@@ -27,6 +27,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--bur);outline-offset:2px}
 .app{max-width:480px;margin:0 auto;min-height:100vh;overflow-x:hidden}
+@media (min-width:900px){.app{max-width:560px}}
 .en{font-family:var(--en)}
 .cond{font-family:var(--en);font-stretch:62%;font-weight:800;text-transform:uppercase;letter-spacing:.005em}
 .num{font-family:var(--en);font-stretch:75%;font-weight:600}
@@ -38,7 +39,9 @@ button:disabled{cursor:default}
 .topline b{font-weight:600;color:var(--ink)}
 .mast{margin-top:34px}
 .mast h1{margin:0;font-size:120px;line-height:.8;letter-spacing:-.005em;color:var(--bur)}
-.mast p{margin:14px 0 0;font-size:20px;font-stretch:125%;font-weight:300;letter-spacing:0;color:var(--ink)}
+.mast p{margin:14px 0 0;font-size:19px;letter-spacing:-.01em;color:var(--mute)}
+.main .mast h1{margin-left:-5.7px}
+.main .mast p{margin-left:-1.6px}
 .hero{position:relative;display:block;margin:34px -18px 0;height:300px;overflow:hidden;color:var(--paper);text-decoration:none;background:#2a2b30}
 .hero img,.whero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:saturate(.82) contrast(1.03)}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,28,32,0) 38%,rgba(27,28,32,.8) 100%)}
@@ -232,6 +235,7 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .sortsm .rn{font-size:38px;line-height:.86}
 .sortsm b{font-size:13.5px;font-weight:700}
 .credit{margin:16px 0 0;text-align:center;font-size:12.5px;color:var(--mute)}
+.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* 숫자로 보는 기범이 */
 .numlink{display:grid;grid-template-columns:auto minmax(0,1fr) 16px;gap:14px;align-items:center;margin-top:34px;padding:16px 16px 16px 18px;border-radius:6px;background:var(--card);text-decoration:none}
 .numlink .n{font-size:58px;line-height:.82;color:var(--bur)}
@@ -542,6 +546,7 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 const DATA_URL = 'archive-data.json';
 const SORT_URL = 'https://dk011101.github.io/kbfm/';
 const CREDIT = '@bottomofmaS2';
+const creditHTML = () => '<p class="credit">수정·문의 <a class="en" href="https://x.com/bottomofmaS2" target="_blank" rel="noopener">' + CREDIT + '</a></p>';
 const SITE_SHOW = 'kibeomarchive.pages.dev';
 const STORE_KEY = 'kibeom-archive:v1';
 const GF_URL = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap';
@@ -727,7 +732,7 @@ function renderMain() {
     + vstripHTML()
     + mineHTML()
     + '<a class="sortbig" href="' + SORT_URL + '"><span class="q">다 좋은데 하나만 고르라고요?</span><span class="rn cond">Filmo Sort</span><span class="go">필모 소트 하러 가기</span></a>'
-    + '<p class="credit en">' + CREDIT + '</p></div>';
+    + creditHTML() + '</div>';
 }
 function heroHTML() {
   const now = works.filter((w) => state(w) === 'now').sort((a, b) => ((nextShow(a) || {}).dt || 'z') < ((nextShow(b) || {}).dt || 'z') ? -1 : 1);
@@ -1005,7 +1010,7 @@ function renderWork(w, tab) {
     + '<nav class="tabs" role="tablist" aria-label="' + esc(w.role) + ' 정보">' + tabs.map(([k, t, n]) => '<a role="tab" href="#w-' + w.id + '--' + k + '" aria-selected="' + (k === tab) + '">' + t + (n ? '<small>' + n + '</small>' : '') + '</a>').join('') + '</nav>'
     + '<div id="tabbody">' + (tab === 'cal' ? calHTML(w) : tab === 'video' ? videoHTML(w) : infoHTML(w)) + '</div>'
     + '<a class="sortsm" href="' + SORT_URL + '"><span class="rn cond">Filmo Sort</span><b>필모 소트 하러 가기</b></a>'
-    + '<p class="credit en">' + CREDIT + '</p></div>';
+    + creditHTML() + '</div>';
 }
 function infoHTML(w) {
   const first = w.shows[0], last = w.shows[w.shows.length - 1], ev = isEv(w);
@@ -1111,7 +1116,7 @@ function renderMonth() {
     + '<div class="vtop"><a href="#home">' + LEFT + '목록</a><span>모든 작품</span></div>'
     + '<header class="mast"><h1 class="cond">Calendar</h1><p class="en">Kibeom on stage, every day</p></header>'
     + '<div id="monthbody">' + monthBodyHTML() + '</div>'
-    + '<p class="credit en">' + CREDIT + '</p></div>';
+    + creditHTML() + '</div>';
 }
 function rerenderMonth() { const y = window.scrollY; const mb = document.getElementById('monthbody'); if (mb) mb.innerHTML = monthBodyHTML(); window.scrollTo(0, y); }
 function monthBodyHTML() {
@@ -1232,7 +1237,7 @@ function renderNumbers() {
     + cell('생일에 선 무대', N.bday, '번', '')
     + '</section>'
     + '<button type="button" class="obtn" data-act="img-numbers">이미지로 저장</button>'
-    + '<p class="credit en">' + CREDIT + '</p></div>';
+    + creditHTML() + '</div>';
 }
 async function drawNumbers() {
   const N = numbers();
@@ -1310,7 +1315,7 @@ function renderVideos() {
     + '<header class="mast"><h1 class="cond">Videos</h1><p class="en">Kibeom on screen</p></header>'
     + '<div class="chips" role="group" aria-label="분류">' + chips.map(([k, t]) => '<button type="button" class="chip" data-act="vtype" data-t="' + esc(k) + '" aria-pressed="' + (VTYPE === k) + '">' + esc(t) + ' ' + n(k) + '</button>').join('') + '</div>'
     + '<div id="vlist">' + vlistHTML() + '</div>'
-    + '<p class="credit en">' + CREDIT + '</p></div>';
+    + creditHTML() + '</div>';
 }
 let VOPEN = null, VWN = 0;
 function vlistHTML() {
