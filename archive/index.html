@@ -271,6 +271,7 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .rank .c b{margin-right:2px;font-family:var(--en);font-stretch:75%;font-weight:700;font-size:24px;color:var(--ink)}
 .rank li:first-child .c b,.rank li:first-child .rk{color:var(--bur)}
 .nnote{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+.nmix{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
 .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:22px 14px;margin:36px 0 28px}
 .ngrid div{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1.5px solid var(--ink)}
 .ngrid .l{font-size:12.5px;color:var(--mute)}
@@ -591,6 +592,7 @@ function prepare(data) {
   });
   data.shows.forEach((s) => {
     const w = byId[s.work]; if (!w) return;
+    if (!s.time) { s.time = '시간 미정'; s.notime = true; }
     s.k = s.work + '@' + s.date + 'T' + s.time; s.w = w; s.dt = s.date + 'T' + s.time;
     s.place = s.venue || w.venue; s.map = s.venue ? (THEATER[s.venue] || '') : w.seatMap;
     w.shows.push(s); SHOWS[s.k] = s;
@@ -964,7 +966,7 @@ function tasteHTML(seen) {
   if (seen.length < 5) return '';
   const cs = combos(seen);
   const we = seen.filter((s) => { const d = dow(s.date); return d === 0 || d === 6; }).length, wd = seen.length - we;
-  const mat = seen.filter((s) => s.time < '17:00').length, eve = seen.length - mat;
+  const mat = seen.filter((s) => !s.notime && s.time < '17:00').length, eve = seen.filter((s) => !s.notime && s.time >= '17:00').length;
   const day = we / seen.length >= 0.6 ? '주말' : we / seen.length <= 0.4 ? '평일' : '';
   const tm = mat / seen.length >= 0.6 ? '낮공' : mat / seen.length <= 0.4 ? '밤공' : '';
   const type = day || tm ? [day, tm].filter(Boolean).join(' ') + '파' : '요일도 시간도 안 가려요';
@@ -1082,8 +1084,11 @@ function openPhotos(w, start, from) {
 }
 function vstripHTML() {
   if (!VIDEOS.length) return '';
-  // 최근 작품 순서는 그대로, 공식 영상(트레일러, 넘버 클립 등)을 앞에
-  const list = VIDEOS.filter((v) => v.type === '공식 영상').concat(VIDEOS.filter((v) => v.type !== '공식 영상')).slice(0, 6);
+  // 최근 작품부터, 같은 작품 안에서는 공식 영상(트레일러, 넘버 클립 등)을 앞에
+  const ws = (v) => (v.w ? v.w.start : v.key) || '';
+  const list = VIDEOS.slice().sort((a, b) => (ws(a) !== ws(b) ? (ws(a) < ws(b) ? 1 : -1)
+    : (a.type === '공식 영상') !== (b.type === '공식 영상') ? (a.type === '공식 영상' ? -1 : 1)
+    : (a.key === b.key ? a.i - b.i : a.key < b.key ? 1 : -1))).slice(0, 6);
   return '<section class="sec vsec" aria-label="영상"><div class="sech"><h2>영상</h2><a href="#videos">모두 보기 ' + VIDEOS.length + '</a></div><div class="vstrip">'
     + list.map((v) => '<button type="button" class="vcard" data-act="play" data-v="' + v.i + '" aria-label="' + esc(vlabel(v)) + '">' + vthumb(v) + (v.w || v.type ? '<em>' + esc(v.w ? v.w.title : v.type) + '</em>' : '') + '<b>' + esc(v.title || '영상') + '</b></button>').join('')
     + (VIDEOS.length > list.length ? '<a class="vmore" href="#videos">모두 보기</a>' : '')
@@ -1149,6 +1154,7 @@ function monthBodyHTML() {
 const nf = (n) => Number(n).toLocaleString('en-US');
 const venueKey = (v) => String(v || '').replace(/^NOL\s+/, '');
 let NUM = null;
+function mixText(m) { return [['뮤지컬', m.m], ['리딩', m.r], ['콘서트·팬미팅', m.e]].filter(([, n]) => n).map(([t, n]) => t + ' ' + nf(n)).join(' · '); }
 function numbers() {
   if (NUM && NUM.at === NOWK && NUM.seenN === Object.keys(store.seen).length) return NUM;
   const past = [];
@@ -1181,7 +1187,8 @@ function numbers() {
   const hit = past.length && past.length % 100 === 0 && last.date === TODAY ? { n: past.length, s: last, today: true } : null;
   const goal = (Math.floor(past.length / 100) + 1) * 100;
   const mile = hit || { n: goal, s: all[goal - 1] || null, left: goal - past.length };
-  NUM = { at: NOWK, seenN: Object.keys(store.seen).length, total: past.length, mile, coN: everyone.size, first, span: first ? dd(first.date, TODAY) : 0, years, roles, co, venues, cities: cities.size,
+  const mix = { m: 0, r: 0, e: 0 }; past.forEach((s) => { const k = s.w.kind; if (!k) mix.m++; else if (k === 'reading') mix.r++; else mix.e++; });
+  NUM = { at: NOWK, seenN: Object.keys(store.seen).length, total: past.length, mix, mile, coN: everyone.size, first, span: first ? dd(first.date, TODAY) : 0, years, roles, co, venues, cities: cities.size,
     two: days.filter(([, n]) => n > 1).length, month, wday, bday, openers: past.filter((s) => s.mark === '첫공').length, closers: past.filter((s) => s.mark === '막공').length, mine };
   return NUM;
 }
@@ -1209,7 +1216,8 @@ function renderNumbers() {
     + '<header class="mast"><h1 class="cond">Numbers</h1><p class="en">Kibeom by the numbers</p></header>'
     + '<section class="nbig"><p class="lead"><b class="cond">' + N.total + '</b><span>번의 무대</span></p>'
     + '<p>' + (N.first ? koYMD(N.first.date) + ' 첫 무대부터 ' + nf(N.span) + '일 동안' : '') + '</p>'
-    + '<p class="nnote">오늘까지 끝난 공연만 세요. 팬미팅, 콘서트도 포함이에요.</p>'
+    + '<p class="nmix">' + mixText(N.mix) + '</p>'
+    + '<p class="nnote">오늘까지 끝난 공연만 세요.</p>'
     + (N.mine ? '<p class="me">그중 내가 본 무대 ' + N.mine + '번</p>' : '') + '</section>'
     + '<section class="nsec"><h2>해마다 선 무대</h2><ul class="bars">' + N.years.map(([y, n]) => '<li' + (n === maxY ? ' class="top"' : '') + '><span class="y">' + y + '</span><span class="b"><i style="width:' + (n / maxY * 100).toFixed(1) + '%"></i></span><span class="c">' + n + '</span></li>').join('') + '</ul></section>'
     + '<section class="nsec"><h2>제일 많이 선 역할</h2><ol class="rank">' + N.roles.slice(0, 5).map(roleRow).join('') + '</ol><p class="nnote">같은 역할은 시즌을 합쳐서 셌어요.</p></section>'
@@ -1231,7 +1239,7 @@ async function drawNumbers() {
   const r3 = N.roles.slice(0, 3), c3 = N.co.slice(0, 3), v1 = N.venues[0] || ['', 0];
   const sub1 = N.first ? koYMD(N.first.date) + ' 첫 무대부터 ' : '', sub2 = nf(N.span) + '일 동안';
   const me = N.mine ? '그중 내가 본 무대 ' + N.mine + '번' : '';
-  await prepKo([sub1, sub2, me, '원캐스트 제외 시즌 합산 해마다 선 무대 제일 많이 선 역할 제일 많이 함께 선 배우 제일 많이 선 극장 하루 두 번 선 날 생일에 선 무대 첫공 막공 번 일 작품 함께 시즌', ...r3.map((r) => r.w.role + r.w.title), ...c3.map((r) => r.name), v1[0]]);
+  await prepKo([sub1, sub2, me, mixText(N.mix), '원캐스트 제외 시즌 합산 해마다 선 무대 제일 많이 선 역할 제일 많이 함께 선 배우 제일 많이 선 극장 하루 두 번 선 날 생일에 선 무대 첫공 막공 번 일 작품 함께 시즌', ...r3.map((r) => r.w.role + r.w.title), ...c3.map((r) => r.name), v1[0]]);
   const [cv, x] = canvas();
   header(x, ymdDot(TODAY));
   const big = String(N.total);
@@ -1245,6 +1253,7 @@ async function drawNumbers() {
   let Y = 470;
   x.fillStyle = C.ink; x.fillRect(80, Y, 920, 1.5);
   tx(x, '해마다 선 무대', 80, Y + 40, fKo(19, 400), C.mute);
+  tx(x, mixText(N.mix), 1000, Y + 40, fKo(19, 500), C.mute, 'right');
   const maxY = Math.max(...N.years.map(([, n]) => n));
   const rowH = Math.min(46, 230 / Math.max(1, N.years.length));
   N.years.forEach(([y, n], i) => {
@@ -1610,7 +1619,7 @@ const PODO_HEAD = ['공연명', '관람일', '공연장', '좌석', '캐스팅',
 function csvCell(v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function podoRow(s) {
   const names = ['홍기범'].concat(s.cast.map((c) => c.name)).filter((n, i, a) => n && a.indexOf(n) === i);
-  return [s.w.title, s.date.replace(/-/g, '.') + ' ' + s.time, s.place, seatText(s), '"' + names.join(', ').replace(/"/g, '""') + '"', '', '']
+  return [s.w.title, s.date.replace(/-/g, '.') + (s.notime ? '' : ' ' + s.time), s.place, seatText(s), '"' + names.join(', ').replace(/"/g, '""') + '"', '', '']
     .map((v, i) => (i === 4 ? v : csvCell(v))).join(',');
 }
 async function podoExport() {
@@ -1973,7 +1982,7 @@ async function drawWork(w) {
   const top = topSeat(w);
   const first = seen[0], last = seen[seen.length - 1];
   const dsub = (s) => WD[dow(s.date)] + ' ' + s.time;
-  await prepKo([w.role + w.title + w.year + w.venue, '번 회 곳 처음 본 날 가장 최근 본 날 캐스트별로 본 횟수 제일 많이 앉은 자리 좌석표에 찍은 자리 본 공연 못 본 공연 첫공 막공 내가 앉은 자리 월',
+  await prepKo([w.role + w.title + w.year + w.venue, '번 회 곳 처음 본 날 가장 최근 본 날 캐스트별로 본 횟수 함께 선 공연 수 제일 많이 앉은 자리 좌석표에 찍은 자리 본 공연 못 본 공연 첫공 막공 내가 앉은 자리 월',
     WD.join(''), ...cast.map((c) => c.role + c.list.map((a) => a.name).join('')), top ? top.text : '', ...months.map((m) => m.key)]);
 
   // 높이 계산
@@ -1985,7 +1994,7 @@ async function drawWork(w) {
   const rowH = cs + 12;
   const stripTop = 436, stripEnd = stripTop + months.length * rowH;
   const NX = 250, NW = 1000 - NX;
-  const pairW = (a, i) => tw(mx, a.name, fKo(22, a.best ? 700 : 500)) + 8 + tw(mx, String(a.n), fCond(30, 700, 75)) + tw(mx, '번', fKo(16, 500)) + 30;
+  const pairW = (a, i) => tw(mx, a.name + ' ', fKo(22, a.best ? 700 : 500)) + tw(mx, String(a.n), fCond(30, 700, 75)) + tw(mx, '/' + a.tot, fCond(24, 600, 75)) + 30;
   const castRows = cast.map((r) => {
     const lines = [[]]; let used = 0;
     r.list.forEach((a, i) => { const pw = pairW(a, i); if (used + pw > NW + 30 && lines[lines.length - 1].length) { lines.push([]); used = 0; } lines[lines.length - 1].push([a, i, used]); used += pw; });
@@ -2090,6 +2099,7 @@ async function drawWork(w) {
   if (cast.length) {
     x.fillStyle = C.ink; x.fillRect(80, castY, 920, 1.5);
     tx(x, '캐스트별로 본 횟수', 80, castY + 36, fKo(19, 400), C.mute);
+    tx(x, '본 횟수 / 함께 선 공연 수', 1000, castY + 36, fKo(17, 400), C.faint, 'right');
     let Y = castY + 84;
     castRows.forEach((r) => {
       let rl = r.role; while (rl.length > 2 && tw(x, rl, fKo(20, 400)) > NX - 96) rl = rl.slice(0, -2) + '…';
@@ -2097,7 +2107,7 @@ async function drawWork(w) {
       r.lines.forEach((line, li) => {
         line.forEach(([a, i, ox]) => {
           const best = a.best, zero = a.n === 0;
-          runs(x, [[a.name + ' ', fKo(22, best ? 700 : 500), zero ? C.faint : C.ink], [String(a.n), fCond(30, 700, 75), best ? C.bur : zero ? C.faint : C.ink], ['번', fKo(16, 500), best ? C.bur : C.faint]], NX + ox, Y + li * 42);
+          runs(x, [[a.name + ' ', fKo(22, best ? 700 : 500), zero ? C.faint : C.ink], [String(a.n), fCond(30, 700, 75), best ? C.bur : zero ? C.faint : C.ink], ['/' + a.tot, fCond(24, 600, 75), C.faint]], NX + ox, Y + li * 42);
         });
       });
       Y += r.lines.length * 42 + 8;
