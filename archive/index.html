@@ -499,6 +499,7 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 .cin img{display:block;width:100%;height:auto}
 .dot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:9px;height:9px;border-radius:50%;background:var(--bur);box-shadow:0 0 0 1.5px rgba(255,255,255,.85);font-style:normal;font-family:var(--en);font-weight:700;font-size:9.5px;color:#fff}
 .dot.n{width:17px;height:17px}
+.dot.plan{background:var(--paper);border:2px solid var(--bur);box-sizing:border-box;box-shadow:none}
 .topseat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
 .topseat div{display:flex;flex-direction:column;gap:4px}
 .topseat span{font-size:12.5px;color:var(--mute)}
@@ -741,8 +742,11 @@ function heroHTML() {
   const now = works.filter((w) => state(w) === 'now').sort((a, b) => ((nextShow(a) || {}).dt || 'z') < ((nextShow(b) || {}).dt || 'z') ? -1 : 1);
   const soon = works.filter((w) => state(w) === 'soon').sort((a, b) => (nextStart(a) < nextStart(b) ? -1 : 1));
   let w, label, badge = '';
-  if (now.length) { w = now[0]; label = '지금 무대 위'; }
-  else if (soon.length) { w = soon[0]; label = '다음 무대'; }
+  // 공연 중인 작품보다 새 작품 첫 공연이 더 빠르면 그 작품을 먼저 보여 줌
+  const nx = (o) => (nextShow(o) || {}).dt || 'z';
+  const lead = now.concat(soon).sort((a, b) => (nx(a) < nx(b) ? -1 : 1))[0];
+  if (lead && state(lead) === 'now') { w = lead; label = '지금 무대 위'; }
+  else if (lead) { w = lead; label = '다음 무대'; }
   else { w = works.slice().sort((a, b) => (a.last < b.last ? 1 : -1))[0]; label = '지난 무대'; }
   const today = w.byDate.get(TODAY) || [];
   if (today.length) {
@@ -750,7 +754,10 @@ function heroHTML() {
     badge = mk ? '오늘 ' + mk : '오늘 ' + today.map((s) => s.time).join(', ');
   } else if (label === '지금 무대 위') {
     const n = nextShow(w); if (n) badge = '다음 공연 ' + md(n.date) + ' (' + WD[dow(n.date)] + ') ' + n.time;
-  } else if (label === '다음 무대') badge = soonText(w);
+  } else if (label === '다음 무대') {
+    const n = nextShow(w);
+    badge = n && now.length ? (n.date === w.first ? '첫 출연 ' : '다음 공연 ') + md(n.date) + ' (' + WD[dow(n.date)] + ') ' + n.time : soonText(w);
+  }
   else badge = md(w.last) + ' 마지막 출연';
   const href = '#w-' + w.id + '--cal';
   const place = (nextShow(w) || {}).place || w.venue;
@@ -761,7 +768,8 @@ function heroHTML() {
     + '<span class="ln"><b>' + esc(w.role) + '</b><span>' + esc(w.title) + ', ' + esc(place) + '</span></span></span></a>';
   const others = now.filter((o) => o !== w).concat(soon.filter((o) => o !== w && daysTo(nextStart(o)) <= 45));
   others.forEach((o) => {
-    const st = state(o) === 'now' ? '함께 공연 중' : soonText(o);
+    const on = nextShow(o);
+    const st = state(o) === 'now' ? (label === '지금 무대 위' ? '함께 공연 중' : '공연 중' + (on ? ', 다음 ' + md(on.date) : '')) : soonText(o);
     h += '<a class="also" href="#w-' + o.id + '--cal"><span>' + st + '</span><b>' + esc(o.role) + ', ' + esc(o.title) + '</b></a>';
   });
   return h;
@@ -1472,12 +1480,13 @@ function seatsHTML(w) {
   if (!w.seatMap) return '';
   const cl = clusters(w), top = topSeat(w);
   const marked = homeSeen(w).filter(seatMarked).length;
+  const plan = w.shows.filter((s) => isPlan(s) && s.map === w.seatMap && seatMarked(s)).map((s) => store.seen[s.k]);
   return '<section class="seats" aria-label="좌석 지도"><div class="sechead"><h2>좌석 지도</h2><span class="en">Seats</span></div>'
-    + '<div class="vrow"><span>' + esc(w.venue) + '</span>' + (marked ? '<span>찍은 자리 ' + marked + '번</span>' : '') + '</div>'
+    + '<div class="vrow"><span>' + esc(w.venue) + '</span>' + ((marked || plan.length) ? '<span>' + (marked ? '찍은 자리 ' + marked + '번' : '') + (plan.length ? (marked ? ' · ' : '') + '볼 예정 ' + plan.length + '번' : '') + '</span>' : '') + '</div>'
     + '<div class="chart"><div class="cin"><img src="seats/' + esc(w.seatMap) + '" alt="' + esc(w.venue) + ' 좌석표' + (marked ? ', 내가 앉은 자리 ' + marked + '번 표시' : '') + '" loading="lazy">'
-    + cl.map((c) => '<i class="dot' + (c.n > 1 ? ' n' : '') + '" style="left:' + (c.x * 100).toFixed(2) + '%;top:' + (c.y * 100).toFixed(2) + '%">' + (c.n > 1 ? c.n : '') + '</i>').join('') + '</div></div>'
+    + cl.map((c) => '<i class="dot' + (c.n > 1 ? ' n' : '') + '" style="left:' + (c.x * 100).toFixed(2) + '%;top:' + (c.y * 100).toFixed(2) + '%">' + (c.n > 1 ? c.n : '') + '</i>').join('') + plan.map((c) => '<i class="dot plan" style="left:' + (c.x * 100).toFixed(2) + '%;top:' + (c.y * 100).toFixed(2) + '%"></i>').join('') + '</div></div>'
     + (top ? '<div class="topseat"><div><span>제일 많이 앉은 자리</span><b>' + esc(top.text) + '</b></div><span class="n"><b>' + top.n + '</b>회</span></div>' : '')
-    + (marked || top ? '' : '<p class="empty">본 공연을 체크하고 좌석표에 자리를 찍으면 여기에 모여요.</p>')
+    + (marked || top || plan.length ? '' : '<p class="empty">본 공연을 체크하고 좌석표에 자리를 찍으면 여기에 모여요.</p>')
     + '<button type="button" class="obtn" data-act="img-seats"' + (marked || top ? '' : ' disabled') + '>좌석 지도 이미지로 저장</button></section>';
 }
 function rerenderTab(w) {
