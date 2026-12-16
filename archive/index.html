@@ -1935,8 +1935,13 @@ async function drawYear(year) {
   const ws = [...new Set(seen.map((s) => s.w.id))].map((id) => byId[id]);
   const imgs = await Promise.all(ws.map(wimg));
   const ln = (s) => s.w.title + ', ' + s.w.role + (s.mark === '첫공' || s.mark === '막공' ? ' ' + s.mark : '');
-  await prepKo(['번의 커튼콜 제일 많이 본 역할 제일 많이 간 극장 올해 첫 관극 올해 마지막 관극 올해 본 작품 개 회', tw0.role + tw0.title, topV[0], vWorks, ln(f), ln(l)]);
-  const [cv, x] = canvas();
+  // 작품마다 내가 본 횟수 / 그해 기범이 선 횟수 (오늘까지 끝난 공연만)
+  const list = ws.map((w, i) => ({ w, img: imgs[i], n: byW[w.id], of: w.shows.filter((s) => s.date.startsWith(year) && s.dt <= NOWK).length }))
+    .sort((a, b) => b.n - a.n || b.of - a.of);
+  const LT = 1146, RH = 108, nRows = Math.ceil(list.length / 2);
+  const H = Math.max(1350, LT + nRows * RH + 96);
+  await prepKo(['번의 커튼콜 제일 많이 본 역할 제일 많이 간 극장 올해 첫 관극 올해 마지막 관극 올해 본 작품 개 회 내가 본 횟수 그해 기범이 선 무대', tw0.role + tw0.title, topV[0], vWorks, ln(f), ln(l), ...list.map((r) => r.w.role + r.w.title)]);
+  const [cv, x] = canvas(H);
   header(x, year + ' Wrapped');
   tx(x, year, 76, 346, fCond(290), C.bur);
   tx(x, String(seen.length), 1000, 300, fCond(120, 700, 75), C.ink, 'right');
@@ -1970,9 +1975,24 @@ async function drawYear(year) {
   tx(x, md(l.date), 564, 978, fCond(44, 700, 75), C.ink);
   tx(x, ln(l), 564, 1018, fKo(21, 400), C.mute);
   tx(x, '올해 본 작품 ' + ws.length + '개', 80, 1118, fKo(19, 400), C.mute);
-  const tg = 12, tW = Math.min(96, (920 - tg * (ws.length - 1)) / ws.length);
-  imgs.forEach((im, i) => cover(x, im, 80 + i * (tW + tg), 1140, tW, tW * 1.25, 0.24, 3, isEv(ws[i]) ? md(ws[i].first) : ''));
-  sign(x, 1306);
+  tx(x, '내가 본 횟수 / 그해 기범이 선 무대', 1000, 1118, fKo(17, 400), C.faint, 'right');
+  const clip = (s, f, max) => { if (tw(x, s, f) <= max) return s; while (s.length > 1 && tw(x, s + '…', f) > max) s = s.slice(0, -1); return s + '…'; };
+  list.forEach((r, i) => {
+    const X = 80 + (i % 2) * 484, Y = LT + Math.floor(i / 2) * RH, W = 436, top = i === 0;
+    x.fillStyle = C.line; x.fillRect(X, Y, W, 1.5);
+    cover(x, r.img, X, Y + 16, 62, 78, 0.24, 3, isEv(r.w) ? md(r.w.first) : '');
+    const nf1 = fCond(46, 700, 75), nf2 = fCond(24, 600, 75);
+    const cw = runs(x, [[String(r.n), nf1, top ? C.bur : C.ink], ['/' + r.of, nf2, C.mute]], X + W, Y + 62, 'right');
+    const TX = X + 80, TW = W - 80 - cw - 14;
+    const ev = isEv(r.w);
+    tx(x, clip(ev ? r.w.title : r.w.role, fKo(23, 700), TW), TX, Y + 50, fKo(23, 700), C.ink);
+    if (!ev) tx(x, clip(r.w.title, fKo(18, 400), TW), TX, Y + 80, fKo(18, 400), C.mute);
+    // 본 비율 막대
+    const BW = W - 80, by = Y + 92;
+    x.fillStyle = 'rgba(27,28,32,0.1)'; x.fillRect(TX, by, BW, 4);
+    x.fillStyle = top ? C.bur : C.ink; x.fillRect(TX, by, Math.max(4, BW * Math.min(1, r.n / Math.max(1, r.of))), 4);
+  });
+  sign(x, H - 44);
   return [cv, 'kibeom-' + year + '-wrapped.png'];
 }
 async function drawWork(w) {
