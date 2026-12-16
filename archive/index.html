@@ -764,7 +764,7 @@ function heroHTML() {
   let h = '<a class="hero' + (w.noPhoto ? ' nophoto' : '') + '" href="' + href + '" aria-label="' + esc(label + ': ' + w.role + ', ' + w.title) + '">'
     + (w.noPhoto ? '' : '<img src="' + photo(w) + '" alt="" loading="eager" onerror="this.parentNode.classList.add(\'nophoto\');this.remove()">') + '<span class="shade" aria-hidden="true"></span>'
     + (badge ? '<span class="badge">' + esc(badge) + '</span>' : '')
-    + '<span class="bot"><span class="lab">' + label + '</span><span class="rn cond">' + esc(w.roleEn) + '</span>'
+    + '<span class="bot"><span class="lab">' + label + '</span><span class="rn cond fit" data-max="62" data-min="34"><span>' + esc(w.roleEn) + '</span></span>'
     + '<span class="ln"><b>' + esc(w.role) + '</b><span>' + esc(w.title) + ', ' + esc(place) + '</span></span></span></a>';
   const others = now.filter((o) => o !== w).concat(soon.filter((o) => o !== w && daysTo(nextStart(o)) <= 45));
   others.forEach((o) => {
