@@ -277,7 +277,38 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .nnote{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
 .nmix{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
 .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:22px 14px;margin:36px 0 28px}
-.ngrid div{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1.5px solid var(--ink)}
+.ngrid>div,.ngrid>.nc{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1.5px solid var(--ink)}
+.ngrid>.nc{align-items:flex-start;margin:0;padding-bottom:0;padding-left:0;padding-right:0;border-left:0;border-right:0;border-bottom:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ngrid .l svg{width:11px;height:11px;margin-left:3px;vertical-align:-1px}
+.dsheet{height:92dvh}
+.dbody{flex:1;min-height:0;overflow:auto;margin:0 -18px;padding:0 18px 8px;-webkit-overflow-scrolling:touch}
+.dfind{display:block;margin:2px 0 6px}
+.dfind input{width:100%;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.dbody .rank{margin-top:0}
+.dbody .rank li{display:block;padding:0}
+.dbody .rank li>a,.dbody summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;color:inherit;text-decoration:none}
+.dbody summary{cursor:pointer;list-style:none}
+.dbody summary::-webkit-details-marker{display:none}
+.dbody .rank li:first-child .c b,.dbody .rank li:first-child .rk{color:var(--ink)}
+.dco details[open] summary .t b{color:var(--bur)}
+.dday .rk,.dmon .rk{font-size:17px}
+.dmon .t b{font-family:var(--en);font-stretch:75%;font-size:19px}
+.dbody .c svg{width:14px;height:14px;color:var(--faint)}
+.dws{list-style:none;margin:0 0 10px 38px;padding:0}
+.dbody .dws li{display:block;padding:0;border:0}
+.dws li a,.dbody .rank .dws li>a{display:flex;grid-template-columns:none;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}
+.dws span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dws .wt{display:block}
+.dws i{font-style:normal;color:var(--faint);font-size:12.5px}
+.dws small{font-size:12.5px;color:var(--mute)}
+.dws b{flex:none;font-size:13px;font-weight:600;color:var(--mute)}
+.dyr{border-top:1.5px solid var(--ink);margin-top:14px}
+.dyr summary{display:flex;justify-content:space-between;padding:12px 0;font-size:15px;font-weight:700}
+.dyr summary span{font-weight:500;color:var(--mute)}
+.dyr .dws{margin-left:0}
+.dwk{margin-top:6px}
+.dnone{margin:18px 0;font-size:14px;color:var(--mute)}
 .ngrid .l{font-size:12.5px;color:var(--mute)}
 .ngrid .v{font-size:14px;font-weight:600;color:var(--mute)}
 .ngrid .v b{margin-right:3px;font-family:var(--en);font-stretch:75%;font-weight:700;font-size:40px;line-height:1;color:var(--ink)}
@@ -1204,7 +1235,7 @@ function numbers() {
   const goal = (Math.floor(past.length / 100) + 1) * 100;
   const mile = hit || { n: goal, s: all[goal - 1] || null, left: goal - past.length };
   const mix = { m: 0, r: 0, e: 0 }; past.forEach((s) => { const k = s.w.kind; if (!k) mix.m++; else if (k === 'reading') mix.r++; else mix.e++; });
-  NUM = { at: NOWK, seenN: Object.keys(store.seen).length, total: past.length, mix, mile, coN: everyone.size, first, span: first ? dd(first.date, TODAY) : 0, years, roles, co, venues, cities: cities.size,
+  NUM = { at: NOWK, seenN: Object.keys(store.seen).length, past, total: past.length, mix, mile, coN: everyone.size, first, span: first ? dd(first.date, TODAY) : 0, years, roles, co, venues, cities: cities.size,
     two: days.filter(([, n]) => n > 1).length, month, wday, bday, openers: past.filter((s) => s.mark === '첫공').length, closers: past.filter((s) => s.mark === '막공').length, mine };
   return NUM;
 }
@@ -1220,7 +1251,7 @@ function renderNumbers() {
   const coSub = (r) => { const top = [...r.roles.entries()].sort((a, b) => b[1] - a[1])[0][0]; return top + (r.titles.size > 1 ? ' 외, ' + r.titles.size + '작품' : ''); };
   const coRow = (r, i) => '<li><span class="rk">' + (i + 1) + '</span><span class="t"><b>' + esc(r.name) + '</b><span>' + esc(coSub(r)) + '</span></span><span class="c"><b>' + r.n + '</b>번</span></li>';
   const vRow = ([v, n], i) => '<li><span class="rk">' + (i + 1) + '</span><span class="t"><b>' + esc(v) + '</b></span><span class="c"><b>' + n + '</b>번</span></li>';
-  const cell = (label, val, unit, sub, ko) => '<div><span class="l">' + label + '</span><span class="v' + (ko ? ' ko' : '') + '"><b>' + esc(val) + '</b>' + unit + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
+  const cell = (label, val, unit, sub, ko, k) => (k ? '<button type="button" class="nc" data-act="nd" data-k="' + k + '" aria-haspopup="dialog"><span class="l">' + label + RIGHT + '</span>' : '<div><span class="l">' + label + '</span>') + '<span class="v' + (ko ? ' ko' : '') + '"><b>' + esc(val) + '</b>' + unit + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + (k ? '</button>' : '</div>');
   const mp = N.month ? parts(N.month[0] + '-01') : null;
   const mileCell = (m) => {
     if (m.today) return cell('오늘 선 무대', m.n, '번째', esc(m.s.w.title) + ' ' + m.s.time);
@@ -1241,11 +1272,11 @@ function renderNumbers() {
     + '<section class="nsec"><h2>제일 많이 선 극장</h2><ol class="rank">' + N.venues.slice(0, 3).map(vRow).join('') + '</ol><p class="nnote">지금까지 선 극장은 ' + N.venues.length + '곳' + (N.cities ? ', 지방 공연은 ' + N.cities + '개 도시' : '') + '예요. 이름만 바뀐 극장(NOL 유니플렉스 1관 등)은 한 곳으로 셌어요.</p></section>'
     + '<section class="ngrid" aria-label="그 밖의 숫자">'
     + mileCell(N.mile)
-    + cell('함께 선 배우', N.coN, '명', '원캐스트까지 모두')
-    + cell('하루 두 번 선 날', N.two, '일', '')
-    + (N.month ? cell('제일 바빴던 달', mp.y + '.' + mp.m, '', '한 달에 ' + N.month[1] + '번') : '')
-    + (N.wday ? cell('제일 많이 선 요일', WD[N.wday[0]] + '요일', '', N.wday[1] + '번', true) : '')
-    + cell('생일에 선 무대', N.bday, '번', '')
+    + cell('함께 선 배우', N.coN, '명', '원캐스트까지 모두', false, 'co')
+    + cell('하루 두 번 선 날', N.two, '일', '', false, 'two')
+    + (N.month ? cell('제일 바빴던 달', mp.y + '.' + mp.m, '', '한 달에 ' + N.month[1] + '번', false, 'month') : '')
+    + (N.wday ? cell('제일 많이 선 요일', WD[N.wday[0]] + '요일', '', N.wday[1] + '번', true, 'wday') : '')
+    + cell('생일에 선 무대', N.bday, '번', '', false, 'bday')
     + '</section>'
     + '<button type="button" class="obtn" data-act="img-numbers">이미지로 저장</button>'
     + creditHTML() + '</div>';
@@ -1570,6 +1601,7 @@ $app.addEventListener('click', async (e) => {
   const act = b.dataset.act, r = parseHash(), w = r.w;
   if (act === 'year') { YEAR = b.dataset.y; document.querySelectorAll('.years button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.y === YEAR))); document.getElementById('roles').innerHTML = rolesHTML(); fitTitles(); }
   else if (act === 'filter') { FILTER = b.dataset.f; document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.f === FILTER))); document.getElementById('roles').innerHTML = rolesHTML(); fitTitles(); }
+  else if (act === 'nd') openDetail(b.dataset.k);
   else if (act === 'imgyear') { IMGYEAR = b.dataset.y; const y = window.scrollY; renderMain(); afterRender(); window.scrollTo(0, y); }
   else if (act === 'month' && w) { const c = calState(w); const i = w.months.indexOf(c.month) + Number(b.dataset.dir); if (w.months[i]) { c.month = w.months[i]; c.sel = null; rerenderTab(w); } }
   else if (act === 'day' && w) { calState(w).sel = b.dataset.d; rerenderTab(w); const f = document.querySelector('.dbtn[data-d="' + b.dataset.d + '"]'); if (f) f.focus({ preventScroll: true }); }
@@ -2156,6 +2188,79 @@ async function drawWork(w) {
   if (withMap) leg.push(['dot', C.bur, '내가 앉은 자리']);
   footer(x, leg, H - 60);
   return [cv, 'kibeom-' + w.id + '-curtain-calls.png'];
+}
+/* 숫자로 보는 기범이: 칸을 누르면 뜨는 자세히 보기 */
+function openDetail(k) {
+  const N = numbers(), past = N.past;
+  const cal = (s) => '#w-' + s.w.id + '--cal--' + s.date;
+  const day = (s) => md(s.date) + ' (' + WD[dow(s.date)] + ')';
+  let title = '', sub = '', body = '';
+  if (k === 'co') {
+    const m = new Map();
+    past.forEach((s) => {
+      const once = new Set();
+      s.cast.forEach((c) => {
+        if (!c.name || once.has(c.name)) return; once.add(c.name);
+        let r = m.get(c.name); if (!r) { r = { name: c.name, n: 0, ws: new Map() }; m.set(c.name, r); }
+        r.n++;
+        const e = r.ws.get(s.w.id) || { w: s.w, roles: new Set(), n: 0 }; e.n++; if (c.role) e.roles.add(c.role); r.ws.set(s.w.id, e);
+      });
+    });
+    const list = [...m.values()].sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
+    title = '함께 선 배우 ' + list.length + '명'; sub = '원캐스트, 앙상블까지 같은 회차에 선 횟수';
+    let rk = 0, prev = -1;
+    body = '<label class="dfind"><span class="sr">배우 이름 찾기</span><input type="search" placeholder="이름으로 찾기" autocomplete="off" data-find></label>'
+      + '<ol class="rank dco">' + list.map((r, i) => {
+        if (r.n !== prev) { rk = i + 1; prev = r.n; }
+        const ws = [...r.ws.values()].sort((a, b) => b.n - a.n);
+        const subt = ws[0].w.title + (ws.length > 1 ? ' 외 ' + (ws.length - 1) + '작품' : '');
+        return '<li data-name="' + esc(r.name) + '"><details><summary><span class="rk">' + rk + '</span><span class="t"><b>' + esc(r.name) + '</b><span>' + esc(subt) + '</span></span><span class="c"><b>' + r.n + '</b>번</span></summary>'
+          + '<ul class="dws">' + ws.map((e) => '<li><a href="#w-' + e.w.id + '--info" data-x="close"><span><span class="wt">' + esc(e.w.title) + ' <i>' + e.w.year + '</i></span><small>' + esc([...e.roles].join(', ')) + '</small></span><b>' + e.n + '번</b></a></li>').join('') + '</ul></details></li>';
+      }).join('') + '</ol><p class="dnone" hidden>그 이름은 없어요.</p>';
+  } else if (k === 'bday') {
+    const list = past.filter((s) => s.date.slice(5) === '11-01');
+    title = '생일에 선 무대 ' + list.length + '번'; sub = '11월 1일';
+    body = list.length ? '<ol class="rank dday">' + list.map((s) => '<li><a href="' + cal(s) + '" data-x="close"><span class="rk">’' + s.date.slice(2, 4) + '</span><span class="t"><b>' + esc(s.w.role) + '</b><span>' + esc(s.w.title) + ', ' + parts(s.date).y + '년 ' + s.time + (s.mark === '첫공' || s.mark === '막공' ? ' ' + s.mark : '') + '</span></span><span class="c">' + RIGHT + '</span></a></li>').join('') + '</ol>'
+      : '<p class="dnone">아직 생일에 선 무대가 없어요.</p>';
+  } else if (k === 'wday') {
+    const c = [0, 0, 0, 0, 0, 0, 0]; past.forEach((s) => c[dow(s.date)]++);
+    const order = [1, 2, 3, 4, 5, 6, 0], max = Math.max(...c);
+    title = '요일별로 선 무대'; sub = '오늘까지 ' + past.length + '번';
+    body = '<ul class="bars dwk">' + order.map((d) => '<li' + (c[d] === max ? ' class="top"' : '') + '><span class="y">' + WD[d] + '</span><span class="b"><i style="width:' + (c[d] / max * 100).toFixed(1) + '%"></i></span><span class="c">' + c[d] + '</span></li>').join('') + '</ul>'
+      + '<p class="nnote">평일 ' + (past.length - c[0] - c[6]) + '번, 주말 ' + (c[0] + c[6]) + '번이에요.</p>';
+  } else if (k === 'month') {
+    const m = new Map();
+    past.forEach((s) => { const key = s.date.slice(0, 7); const r = m.get(key) || { key, n: 0, ws: new Map(), first: new Map() }; r.n++; r.ws.set(s.w, (r.ws.get(s.w) || 0) + 1); if (!r.first.has(s.w)) r.first.set(s.w, s); m.set(key, r); });
+    const list = [...m.values()].sort((a, b) => b.n - a.n || (a.key < b.key ? 1 : -1)).slice(0, 10);
+    title = '제일 바빴던 달'; sub = '무대가 많았던 달 10개';
+    body = '<ol class="rank dmon">' + list.map((r, i) => {
+      const ws = [...r.ws.entries()].sort((a, b) => b[1] - a[1]); const s = r.first.get(ws[0][0]);
+      return '<li><a href="' + cal(s) + '" data-x="close"><span class="rk">' + (i + 1) + '</span><span class="t"><b class="en">' + r.key.replace('-', '.') + '</b><span>' + esc(ws.map(([w]) => w.title).join(', ')) + '</span></span><span class="c"><b>' + r.n + '</b>번</span></a></li>';
+    }).join('') + '</ol>';
+  } else if (k === 'two') {
+    const m = new Map(); past.forEach((s) => { const a = m.get(s.date) || []; a.push(s); m.set(s.date, a); });
+    const days = [...m.entries()].filter(([, a]) => a.length > 1).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+    const byY = new Map(); days.forEach(([d, a]) => { const y = d.slice(0, 4); byY.set(y, (byY.get(y) || []).concat([a])); });
+    const ys = [...byY.keys()].sort(), max = Math.max(...ys.map((y) => byY.get(y).length));
+    title = '하루 두 번 선 날 ' + days.length + '일'; sub = '낮공, 밤공 모두 선 날';
+    body = '<ul class="bars">' + ys.map((y) => '<li' + (byY.get(y).length === max ? ' class="top"' : '') + '><span class="y">' + y + '</span><span class="b"><i style="width:' + (byY.get(y).length / max * 100).toFixed(1) + '%"></i></span><span class="c">' + byY.get(y).length + '</span></li>').join('') + '</ul>'
+      + ys.slice().reverse().map((y, yi) => '<details class="dyr"' + (yi === 0 ? ' open' : '') + '><summary>' + y + '년 <span>' + byY.get(y).length + '일</span></summary><ul class="dws">'
+        + byY.get(y).map((a) => '<li><a href="' + cal(a[0]) + '" data-x="close"><span>' + day(a[0]) + '<small>' + esc([...new Set(a.map((s) => s.w.title))].join(', ')) + '</small></span><b>' + a.map((s) => s.time).join(', ') + '</b></a></li>').join('') + '</ul></details>').join('');
+  } else return;
+  const ov = document.createElement('div');
+  ov.className = 'sheet';
+  ov.innerHTML = '<div class="sheet-in dsheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="sheet-top"><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div><button type="button" class="xbtn" data-x="close">닫기</button></div><div class="dbody">' + body + '</div></div>';
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const close = () => { ov.remove(); document.body.style.overflow = ''; };
+  ov.addEventListener('click', (e) => { if (e.target.closest('[data-x="close"]') || e.target === ov) close(); });
+  ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  const f = ov.querySelector('[data-find]');
+  if (f) f.addEventListener('input', () => {
+    const q = f.value.replace(/\s/g, ''); let any = false;
+    ov.querySelectorAll('.dco>li').forEach((li) => { const on = !q || li.dataset.name.replace(/\s/g, '').includes(q); li.hidden = !on; if (on) any = true; });
+    ov.querySelector('.dnone').hidden = any;
+  });
+  ov.querySelector('.xbtn').focus({ preventScroll: true });
 }
 async function makeImage(kind, arg) {
   if (kind === 'tickets' && !allSeen().length) { toast('먼저 본 공연을 체크해 주세요'); return; }
