@@ -587,6 +587,15 @@ const GF_URL = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..1
 
 const C = { bg:'#e8e7e3', ink:'#1b1c20', bur:'#9e2638', paper:'#f1f0ec', mute:'#6a6964', faint:'#9c9a94', line:'rgba(27,28,32,0.14)', card:'rgba(255,255,255,0.5)' };
 const WD = ['일','월','화','수','목','금','토'];
+// 이름이 같은 다른 배우: 작품별로 구분해서 셈 (목록에 없는 작품은 other)
+const NAMESAKES = {
+  '최재웅': { tags: { '79년생': ['gloomy-sunday-2024'] }, other: '94년생' },
+};
+function namesake(name, wid) {
+  const n = NAMESAKES[name]; if (!n) return name;
+  const tag = Object.keys(n.tags).find((t) => n.tags[t].includes(wid)) || n.other;
+  return name + ' (' + tag + ')';
+}
 const WEN = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const CHECK = '<svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 6.4 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -633,6 +642,7 @@ function prepare(data) {
     const w = byId[s.work]; if (!w) return;
     if (!s.time) { s.time = '시간 미정'; s.notime = true; }
     s.k = s.work + '@' + s.date + 'T' + s.time; s.w = w; s.dt = s.date + 'T' + s.time;
+    s.cast.forEach((c) => { c.id = namesake(c.name, w.id); });
     s.place = s.venue || w.venue; s.map = s.venue ? (THEATER[s.venue] || '') : w.seatMap;
     w.shows.push(s); SHOWS[s.k] = s;
   });
@@ -1216,9 +1226,9 @@ function numbers() {
   const multi = new Map(); works.forEach((w) => multi.set(w, new Set(rotRoles(w))));
   const coMap = new Map(), everyone = new Set();
   past.forEach((s) => s.cast.forEach((c) => {
-    if (!c.name) return; everyone.add(c.name);
+    if (!c.name) return; everyone.add(c.id);
     if (!c.role || !multi.get(s.w).has(c.role)) return;
-    const r = coMap.get(c.name) || { name: c.name, n: 0, titles: new Set(), roles: new Map() }; r.n++; r.titles.add(s.w.title); r.roles.set(c.role, (r.roles.get(c.role) || 0) + 1); coMap.set(c.name, r);
+    const r = coMap.get(c.id) || { name: c.id, n: 0, titles: new Set(), roles: new Map() }; r.n++; r.titles.add(s.w.title); r.roles.set(c.role, (r.roles.get(c.role) || 0) + 1); coMap.set(c.id, r);
   }));
   const co = [...coMap.values()].sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
   const venues = cnt((s) => venueKey(s.place));
@@ -2200,8 +2210,8 @@ function openDetail(k) {
     past.forEach((s) => {
       const once = new Set();
       s.cast.forEach((c) => {
-        if (!c.name || once.has(c.name)) return; once.add(c.name);
-        let r = m.get(c.name); if (!r) { r = { name: c.name, n: 0, ws: new Map() }; m.set(c.name, r); }
+        if (!c.name || once.has(c.id)) return; once.add(c.id);
+        let r = m.get(c.id); if (!r) { r = { name: c.id, n: 0, ws: new Map() }; m.set(c.id, r); }
         r.n++;
         const e = r.ws.get(s.w.id) || { w: s.w, roles: new Set(), n: 0 }; e.n++; if (c.role) e.roles.add(c.role); r.ws.set(s.w.id, e);
       });
