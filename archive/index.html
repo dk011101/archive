@@ -1765,6 +1765,7 @@ function dayCard(w, date, withWork) {
       h += '<div class="seatrow"><span class="sl" id="' + id + '">좌석</span><div class="sf4" role="group" aria-labelledby="' + id + '">'
         + SEATP.map(([u, max, mode], i) => '<label><input type="text" inputmode="' + mode + '" maxlength="' + (max + u.length) + '" autocomplete="off"' + (mode === 'text' ? ' autocapitalize="characters"' : '') + ' enterkeyhint="' + (i < 3 ? 'next' : 'done') + '" aria-label="' + u + '" data-seat="' + esc(s.k) + '" data-p="' + i + '" value="' + esc(sp[i]) + '"><span aria-hidden="true">' + u + '</span></label>').join('') + '</div>'
         + (t && !seatSplit(t) ? '<p class="old">전에 적은 좌석 <b>' + esc(t) + '</b></p>' : '')
+        + (s.map && !seatMarked(s) ? '<p class="old">좌석표에 표시하려면 직접 찍어 주세요</p>' : '')
         + (s.map ? '<button type="button" data-act="pick" data-k="' + esc(s.k) + '"' + (seatMarked(s) ? ' class="done"' : '') + '>' + (seatMarked(s) ? '찍은 자리 고치기' : '좌석표에 찍기') + '</button>' : '<p class="old">이 극장은 좌석표가 없어서 찍을 수 없어요</p>') + '</div>';
     }
     h += '</div>';
