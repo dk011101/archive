@@ -579,12 +579,15 @@ button.vsm{border-top:1px solid var(--line);padding:16px 0 0}
 .cast{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 10px;font-size:13.5px}
 .cast dt{color:var(--mute);font-size:12.5px;line-height:1.55}
 .cast dd{margin:0;line-height:1.45}
-.seatrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0 4px;border-top:1px solid var(--line)}
-.seatrow label{font-size:12.5px;color:var(--mute)}
-.seatrow .sr{display:flex;gap:8px;min-width:0}
-.seatrow input{flex:1;min-width:0;height:38px;padding:0;border:none;border-bottom:1px solid var(--ink);border-radius:0;background:transparent;font-size:16px}
-.seatrow input::placeholder{color:var(--faint)}
-.seatrow button{flex:none;min-height:38px;padding:0 12px;border:1px solid var(--ink);border-radius:999px;background:transparent;font-size:12.5px;font-weight:600;white-space:nowrap}
+.seatrow{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;row-gap:10px;align-items:center;padding:8px 0 4px;border-top:1px solid var(--line)}
+.seatrow .sl{font-size:12.5px;color:var(--mute)}
+.seatrow .sf4{display:grid;grid-template-columns:1fr 1.25fr 1fr 1fr;gap:12px;min-width:0}
+.seatrow .sf4 label{display:flex;align-items:flex-end;gap:3px;min-width:0}
+.seatrow .sf4 span{flex:none;padding-bottom:9px;font-size:13px;color:var(--mute)}
+.seatrow input{flex:1;min-width:0;width:100%;height:38px;padding:0;border:none;border-bottom:1px solid var(--ink);border-radius:0;background:transparent;font-size:16px;text-align:center}
+.seatrow .old{grid-column:2;margin:-2px 0 0;font-size:12.5px;color:var(--mute)}
+.seatrow .old b{font-weight:600;color:var(--ink)}
+.seatrow button{grid-column:2;justify-self:start;min-height:36px;padding:0 14px;border:1px solid var(--ink);border-radius:999px;background:transparent;font-size:12.5px;font-weight:600;white-space:nowrap}
 .seatrow button.done{border-color:var(--bur);color:var(--bur)}
 .seats{display:flex;flex-direction:column;gap:14px;margin-top:40px}
 .sechead{display:flex;align-items:baseline;justify-content:space-between;padding-top:14px;border-top:1.5px solid var(--ink)}
@@ -751,6 +754,20 @@ const isFuture = (s) => s.dt > NOWK;
 function seenOf(w) { return w.shows.filter(isSeen); }
 function seatMarked(s) { const r = store.seen[s.k]; return !!(r && typeof r.x === 'number'); }
 function seatText(s) { const r = store.seen[s.k]; return r && r.seat ? String(r.seat).trim() : ''; }
+// 좌석은 층·구역·열·번 네 칸으로 받고, 저장은 "1층 B구역 7열 9번" 한 줄로 함
+const SEATP = [['층', 3, 'numeric'], ['구역', 4, 'text'], ['열', 4, 'text'], ['번', 4, 'numeric']];
+function seatClean(v, i) {
+  v = String(v || '').replace(/\s+/g, '');
+  if (v.endsWith(SEATP[i][0])) v = v.slice(0, -SEATP[i][0].length);
+  return v.replace(/구역|[층열번]/g, '').toUpperCase().slice(0, SEATP[i][1]);
+}
+function seatJoin(parts) { return parts.map((v, i) => (v ? v + SEATP[i][0] : '')).filter(Boolean).join(' '); }
+function seatSplit(t) {
+  const m = String(t || '').match(/^\s*(?:(\S+?)\s*층)?\s*(?:(\S+?)\s*구역)?\s*(?:(\S+?)\s*열)?\s*(?:(\S+?)\s*번)?\s*$/);
+  if (!m || !t) return null;
+  const p = m.slice(1, 5).map((v) => v || '');
+  return p.some(Boolean) && p.every((v) => v.length <= 4) ? p : null;
+}
 function hasSeat(s) { return seatMarked(s) || !!seatText(s); }
 function state(w) {
   if (!w.legs.length) return TODAY < w.start ? 'soon' : TODAY > (w.end || w.start) ? 'past' : 'now';
@@ -1744,8 +1761,11 @@ function dayCard(w, date, withWork) {
         + (s.cast.some((c) => !c.role) ? '<dt>함께</dt><dd>' + s.cast.filter((c) => !c.role).map((c) => esc(c.name)).join(', ') + '</dd>' : '') + '</dl>' : '');
     if (isSeen(s) || isPlan(s)) {
       const id = 'seat-' + s.date + '-' + s.time.replace(':', '');
-      h += '<div class="seatrow"><label for="' + id + '">좌석</label><span class="sr"><input id="' + id + '" type="text" inputmode="text" maxlength="40" autocomplete="off" data-seat="' + esc(s.k) + '" value="' + esc(seatText(s)) + '" placeholder="예) 1층 B구역 7열">'
-        + (s.map ? '<button type="button" data-act="pick" data-k="' + esc(s.k) + '"' + (seatMarked(s) ? ' class="done"' : '') + '>' + (seatMarked(s) ? '찍은 자리 고치기' : '좌석표에 찍기') + '</button>' : '') + '</span></div>';
+      const t = seatText(s), sp = seatSplit(t) || ['', '', '', ''];
+      h += '<div class="seatrow"><span class="sl" id="' + id + '">좌석</span><div class="sf4" role="group" aria-labelledby="' + id + '">'
+        + SEATP.map(([u, max, mode], i) => '<label><input type="text" inputmode="' + mode + '" maxlength="' + (max + u.length) + '" autocomplete="off"' + (mode === 'text' ? ' autocapitalize="characters"' : '') + ' enterkeyhint="' + (i < 3 ? 'next' : 'done') + '" aria-label="' + u + '" data-seat="' + esc(s.k) + '" data-p="' + i + '" value="' + esc(sp[i]) + '"><span aria-hidden="true">' + u + '</span></label>').join('') + '</div>'
+        + (t && !seatSplit(t) ? '<p class="old">전에 적은 좌석 <b>' + esc(t) + '</b></p>' : '')
+        + (s.map ? '<button type="button" data-act="pick" data-k="' + esc(s.k) + '"' + (seatMarked(s) ? ' class="done"' : '') + '>' + (seatMarked(s) ? '찍은 자리 고치기' : '좌석표에 찍기') + '</button>' : '') + '</div>';
     }
     h += '</div>';
   });
@@ -1910,15 +1930,25 @@ $app.addEventListener('click', async (e) => {
 });
 $app.addEventListener('change', (e) => {
   const k = e.target.dataset && e.target.dataset.seat; if (!k || !store.seen[k]) return;
-  const v = e.target.value.trim().slice(0, 40);
-  if (v) store.seen[k].seat = v; else delete store.seen[k].seat;
+  const row = e.target.closest('.seatrow'); if (!row) return;
+  const ins = [...row.querySelectorAll('input[data-p]')];
+  const parts = ins.map((el, i) => seatClean(el.value, i));
+  ins.forEach((el, i) => { if (el !== document.activeElement && el.value !== parts[i]) el.value = parts[i]; });
+  const v = seatJoin(parts), old = row.querySelector('.old');
+  if (v) { store.seen[k].seat = v; if (old) old.remove(); }
+  else if (!old) delete store.seen[k].seat;
   saveStore();
   const w = SHOWS[k] && SHOWS[k].w; if (!w) return;
   // 좌석 지도 부분만 다시 그림(입력 중인 칸은 그대로)
   const sec = document.querySelector('.seats'); if (sec) sec.outerHTML = seatsHTML(w);
   const st = document.querySelectorAll('.cstats b')[2]; if (st) st.textContent = seenOf(w).filter(hasSeat).length;
 });
-$app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.seat) e.target.blur(); });
+$app.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.dataset || !e.target.dataset.seat) return;
+  e.preventDefault();
+  const next = e.target.closest('.seatrow').querySelector('input[data-p="' + (+e.target.dataset.p + 1) + '"]');
+  if (next) next.focus(); else e.target.blur();
+});
 
 /* 기록 지키기: 백업 코드, 백업 알림 */
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
