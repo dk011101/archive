@@ -80,7 +80,10 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .hint1 em{font-style:normal;font-weight:700;color:var(--bur)}
 .hint1 svg{width:12px;height:12px;color:var(--bur)}
 .anvline{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--bur)}
-.anvline svg{width:12px;height:12px;fill:var(--bur)}
+.anvline svg{flex:none;width:12px;height:12px;fill:var(--bur)}
+a.anvline{text-decoration:none}
+a.anvline span{flex:1;min-width:0;text-wrap:balance}
+a.anvline svg:last-child{fill:none;stroke:currentColor}
 .anv{margin-top:30px;padding:18px 16px 8px;border-radius:6px;background:var(--bur);color:var(--paper)}
 .anv .s{font-size:12.5px;opacity:.8}
 .anv .big{display:block;margin-top:8px;font-size:54px;line-height:.86}
@@ -303,7 +306,11 @@ a.sech svg{width:12px;height:12px;fill:none;stroke:var(--ink);stroke-width:2}
 .dbody summary::-webkit-details-marker{display:none}
 .dbody .rank li:first-child .c b,.dbody .rank li:first-child .rk{color:var(--ink)}
 .dco details[open] summary .t b{color:var(--bur)}
-.dday .rk,.dmon .rk{font-size:17px}
+.dday .rk,.dmon .rk,.dmile .rk{font-size:17px}
+.dbody .dmile li>a{grid-template-columns:34px minmax(0,1fr) auto}
+.dmile .c{font-weight:600;color:var(--bur)}
+.dbody .dmile .nx .rk,.dmile .nx .t b{color:var(--mute)}
+.dmile .nx .c{color:var(--mute)}
 .dmon .t b{font-family:var(--en);font-stretch:75%;font-size:19px}
 .dbody .c svg{width:14px;height:14px;color:var(--faint)}
 .dws{list-style:none;margin:0 0 10px 38px;padding:0}
@@ -802,7 +809,7 @@ function parseHash() {
   const m = h.match(/^w-(.+?)(?:--(info|video|cal))?(?:--(\d{4}-\d{2}-\d{2}))?$/);
   if (m && byId[m[1]]) return { view: 'work', w: byId[m[1]], tab: m[2] || 'info', date: m[3] || null };
   if (h === 'videos' && VIDEOS.length) return { view: 'videos' };
-  if (h === 'numbers') return { view: 'numbers' };
+  if (h === 'numbers' || h === 'numbers-mile') return { view: 'numbers', open: h === 'numbers-mile' ? 'mile' : '' };
   if (h === 'type') return { view: 'type' };
   const mm = h.match(/^month(?:-(\d{4}-\d{2})(?:-(\d{2}))?)?$/);
   if (mm) return { view: 'month', ym: mm[1] || null, sel: mm[1] && mm[2] ? mm[1] + '-' + mm[2] : null };
@@ -834,6 +841,7 @@ function route() {
     renderNumbers();
     window.scrollTo(0, lastView === 'numbers' ? window.scrollY : 0);
     lastView = 'numbers';
+    if (r.open) { try { history.replaceState(null, '', '#numbers'); } catch (e) { /* 주소를 못 바꿔도 시트는 엶 */ } openDetail(r.open); }
   } else if (r.view === 'type') {
     if (lastView === 'main') mainScroll = window.scrollY;
     renderType();
@@ -932,9 +940,20 @@ function annivHTML() {
     + (rows.length ? '<h3>' + a.day + '에 선 무대 ' + nShows + '번</h3><ul>' + rows.map((r) => '<li><a href="#w-' + r.w.id + '--cal--' + r.d + '"><span class="y">' + (r.d === TODAY ? '오늘' : r.d.slice(0, 4)) + '</span><span><b>' + esc(r.w.role) + '</b> ' + esc(r.w.title) + '</span><span class="m">' + r.times.join(', ') + '</span></a></li>').join('') + '</ul>' : '')
     + '</section>';
 }
+/* 100번째 무대마다: 그날과 다음 날, 이번 주 기범이 아래에 한 줄 띄움 */
+function mileText(m) {
+  const s = m.s, what = s.w.title + (s.mark === '첫공' || s.mark === '막공' ? ' ' + s.mark : '');
+  return (isFuture(s) ? '오늘 ' + s.time + ' ' : s.date === TODAY ? '오늘 ' : '어제 ') + what + ', 아카이브 기록 ' + m.n + '번째 무대';
+}
+function mileOn(d) {
+  const all = works.flatMap((w) => w.shows).sort((a, b) => (a.dt < b.dt ? -1 : 1));
+  for (let i = 99; i < all.length; i += 100) { const s = all[i]; if (s.date === d || addDays(s.date, 1) === d) return { n: i + 1, s, all }; }
+  return null;
+}
 function weekHTML() {
   const start = addDays(TODAY, -((dow(TODAY) + 6) % 7));
   let n = 0, cells = '', anv = null;
+  const mi = mileOn(TODAY);
   for (let i = 0; i < 7; i++) {
     const d = addDays(start, i);
     const list = [];
@@ -942,7 +961,7 @@ function weekHTML() {
     n += list.length;
     const cls = 'wd' + (list.length ? ' has' : '') + (d === TODAY ? ' today' : '');
     const an = annivOn(d); if (an) anv = { d, ...an };
-    const inner = '<span class="k">' + WD[dow(d)] + '</span><b>' + parts(d).d + '</b><span class="dots" aria-hidden="true">' + (an ? STAR : '') + list.map(() => '<i></i>').join('') + '</span>';
+    const inner = '<span class="k">' + WD[dow(d)] + '</span><b>' + parts(d).d + '</b><span class="dots" aria-hidden="true">' + (an || (mi && mi.s.date === d) ? STAR : '') + list.map(() => '<i></i>').join('') + '</span>';
     if (list.length) {
       const lab = md(d) + (an ? ' ' + an.a.text(an.n) : '') + ' ' + list.map((s) => s.w.title + ' ' + s.time).join(', ');
       cells += '<a class="' + cls + '" href="#month-' + d + '" aria-label="' + esc(lab) + '">' + inner + '</a>';
@@ -950,7 +969,8 @@ function weekHTML() {
   }
   return '<section class="sec" aria-label="이번 주 기범이"><a class="sech lk" href="#month" aria-label="이번 주 기범이, 이번 달 달력 보기"><h2>이번 주 기범이</h2><span>' + (n ? '공연 ' + n + '회' : '이번 주는 공연이 없어요') + '<em>달력</em>' + RIGHT + '</span></a><div class="week">' + cells + '</div>'
     + (Object.keys(store.seen).length ? '' : '<a class="hint1" href="#month"><span><b>본 공연을 체크하면</b> 내 관극 기록이 쌓여요</span><em>달력 열기</em>' + RIGHT + '</a>')
-    + (anv && anv.d !== TODAY ? '<p class="anvline">' + STAR + WD[dow(anv.d)] + '요일은 기범이 ' + anv.a.text(anv.n) + '이에요</p>' : '') + '</section>';
+    + (anv && anv.d !== TODAY ? '<p class="anvline">' + STAR + WD[dow(anv.d)] + '요일은 기범이 ' + anv.a.text(anv.n) + '이에요</p>' : '')
+    + (mi ? '<a class="anvline" href="#numbers-mile">' + STAR + '<span>' + esc(mileText(mi)) + '</span>' + RIGHT + '</a>' : '') + '</section>';
 }
 function agoHTML() {
   const p = parts(TODAY);
@@ -1531,9 +1551,9 @@ function renderNumbers() {
   const cell = (label, val, unit, sub, ko, k) => (k ? '<button type="button" class="nc" data-act="nd" data-k="' + k + '" aria-haspopup="dialog"><span class="l">' + label + RIGHT + '</span>' : '<div><span class="l">' + label + '</span>') + '<span class="v' + (ko ? ' ko' : '') + '"><b>' + esc(val) + '</b>' + unit + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + (k ? '</button>' : '</div>');
   const mp = N.month ? parts(N.month[0] + '-01') : null;
   const mileCell = (m) => {
-    if (m.today) return cell('오늘 선 무대', m.n, '번째', esc(m.s.w.title) + ' ' + m.s.time);
-    if (m.s) return '<div><span class="l">다음 ' + m.n + '번째 무대</span><a class="v" href="#w-' + m.s.w.id + '--cal--' + m.s.date + '"><b>' + md(m.s.date) + '</b>' + WD[dow(m.s.date)] + '요일</a><span class="s">' + esc(m.s.w.title) + ' ' + m.s.time + '</span><span class="s r">' + m.left + '번 남았어요</span></div>';
-    return cell(m.n + '번째 무대까지', m.left, '번', '남은 일정이 나오면 날짜가 떠요');
+    if (m.today) return cell('오늘 선 무대', m.n, '번째', m.s.w.title + ' ' + m.s.time, false, 'mile');
+    if (m.s) return '<button type="button" class="nc" data-act="nd" data-k="mile" aria-haspopup="dialog"><span class="l">다음 ' + m.n + '번째 무대' + RIGHT + '</span><span class="v"><b>' + md(m.s.date) + '</b>' + WD[dow(m.s.date)] + '요일</span><span class="s">' + esc(m.s.w.title) + ' ' + m.s.time + '</span><span class="s r">' + m.left + '번 남았어요</span></button>';
+    return cell(m.n + '번째 무대까지', m.left, '번', '남은 일정이 나오면 날짜가 떠요', false, 'mile');
   };
   $app.innerHTML = '<div class="page npage">'
     + '<div class="vtop"><a href="#home">' + LEFT + '목록</a><span>' + ymdDot(TODAY) + ' 기준</span></div>'
@@ -2609,6 +2629,15 @@ function openDetail(k) {
       const ws = [...r.ws.entries()].sort((a, b) => b[1] - a[1]); const s = r.first.get(ws[0][0]);
       return '<li><a href="' + cal(s) + '" data-x="close"><span class="rk">' + (i + 1) + '</span><span class="t"><b class="en">' + r.key.replace('-', '.') + '</b><span>' + esc(ws.map(([w]) => w.title).join(', ')) + '</span></span><span class="c"><b>' + r.n + '</b>번</span></a></li>';
     }).join('') + '</ol>';
+  } else if (k === 'mile') {
+    const all = works.flatMap((w) => w.shows).sort((a, b) => (a.dt < b.dt ? -1 : 1));
+    const ks = [1]; for (let i = 100; i <= past.length; i += 100) ks.push(i);
+    const nx = N.mile.today ? null : N.mile;
+    const row = (k, s, next) => '<li' + (next ? ' class="nx"' : '') + '><a href="' + cal(s) + '" data-x="close"><span class="rk">' + k + '</span><span class="t"><b>' + esc(s.w.role) + '</b><span>' + esc(s.w.title) + ', ' + ymdDot(s.date) + ' ' + s.time + (s.mark === '첫공' || s.mark === '막공' ? ' ' + s.mark : '') + (next ? ', ' + nx.left + '번 남았어요' : '') + '</span></span><span class="c">' + (next ? '예정' : isSeen(s) ? '봤어요' : '') + '</span></a></li>';
+    title = '100번째마다'; sub = '첫 무대부터 오늘까지 ' + past.length + '번';
+    body = '<ol class="rank dmile">' + (nx && nx.s ? row(nx.n, nx.s, true) : '') + ks.slice().reverse().map((k) => row(k, all[k - 1])).join('') + '</ol>'
+      + (nx && !nx.s ? '<p class="nnote">' + nx.n + '번째 무대까지 ' + nx.left + '번 남았어요. 남은 일정이 나오면 날짜가 떠요.</p>' : '')
+      + '<p class="nnote">게스트 무대와 리딩까지, 아카이브에 기록된 공연으로 셌어요.</p>';
   } else if (k === 'two') {
     const m = new Map(); past.forEach((s) => { const a = m.get(s.date) || []; a.push(s); m.set(s.date, a); });
     const days = [...m.entries()].filter(([, a]) => a.length > 1).sort((a, b) => (a[0] < b[0] ? 1 : -1));
